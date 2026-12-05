@@ -1264,12 +1264,15 @@ start)
     /bin/bash /var/apps/easyprinter/target/easyprinter/onlyoffice-service.sh start || echo "ONLYOFFICE could not be started" >&2
     docker compose -p easyprinter -f /var/apps/easyprinter/target/easyprinter/docker-compose.yaml up -d --no-deps easyprinter || exit 1
     python3 /var/apps/easyprinter/target/easyprinter_gateway.py || exit 1
+    # Token-protected mini program API on 36310; its failure must not block printing.
+    python3 /var/apps/easyprinter/target/easyprinter_miniapp_api.py || echo "Mini program API could not be started" >&2
     start_update_daemon
     exit $?
     ;;
 stop)
     RESULT=0
     python3 /var/apps/easyprinter/target/easyprinter_gateway.py --stop || RESULT=1
+    python3 /var/apps/easyprinter/target/easyprinter_miniapp_api.py --stop || RESULT=1
     stop_update_daemon || RESULT=1
     docker compose -p easyprinter -f /var/apps/easyprinter/target/easyprinter/docker-compose.yaml stop -t 30 easyprinter || RESULT=1
     /bin/bash /var/apps/easyprinter/target/easyprinter/onlyoffice-service.sh stop || RESULT=1
