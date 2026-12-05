@@ -37,6 +37,8 @@ services:
       - EASYPRINTER_LIBREOFFICE_HOME=/data/libreoffice-home
     volumes:
       - ./ui-overrides/style.css:/app/static/css/style.css:ro
+      - ./onlyoffice/doc_converter.py:/app/doc_converter.py:ro
+      - ./onlyoffice/converter.py:/app/easyprinter_onlyoffice.py:ro
       - /var/apps/easyprinter/shares/easyprinter/data:/data
       - /var/apps/easyprinter/shares/easyprinter/cups:/etc/cups
       - /var/run/dbus:/var/run/dbus

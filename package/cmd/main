@@ -1261,6 +1261,7 @@ __update_daemon)
     ;;
 start)
     docker info >/dev/null 2>&1 || { echo "Docker service is unavailable" >&2; exit 1; }
+    /bin/bash /var/apps/easyprinter/target/easyprinter/onlyoffice-service.sh start || echo "ONLYOFFICE could not be started" >&2
     docker compose -p easyprinter -f /var/apps/easyprinter/target/easyprinter/docker-compose.yaml up -d --no-deps easyprinter || exit 1
     python3 /var/apps/easyprinter/target/easyprinter_gateway.py || exit 1
     start_update_daemon
@@ -1271,6 +1272,7 @@ stop)
     python3 /var/apps/easyprinter/target/easyprinter_gateway.py --stop || RESULT=1
     stop_update_daemon || RESULT=1
     docker compose -p easyprinter -f /var/apps/easyprinter/target/easyprinter/docker-compose.yaml stop -t 30 easyprinter || RESULT=1
+    /bin/bash /var/apps/easyprinter/target/easyprinter/onlyoffice-service.sh stop || RESULT=1
     exit "$RESULT"
     ;;
 restart)
