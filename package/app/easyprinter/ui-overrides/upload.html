@@ -119,7 +119,6 @@
     <div class="src-list" id="sourceList">
       <button type="button" class="src-option" data-src="local"><span class="src-option-icon" style="background:#2563eb">⇧</span><span><b>上传本地文件</b><small>从电脑或手机里选择文件，可一次选多个</small></span></button>
       <button type="button" class="src-option" data-src="wechat"><span class="src-option-icon" style="background:#07c160">💬</span><span><b>微信聊天文件</b><small>用 EasyPrinter 微信小程序，直接从微信聊天里选文件打印</small></span></button>
-      <button type="button" class="src-option" data-src="qq"><span class="src-option-icon" style="background:#12b7f5">🐧</span><span><b>QQ 聊天文件</b><small>先把文件保存到本机，再上传打印</small></span></button>
     </div>
     <div class="src-panel" id="wechatPanel" hidden>
       <img class="src-qr" src="{{ url_for('static', filename='easyprinter-miniapp-qr.svg') }}" alt="EasyPrinter 微信小程序码">
@@ -129,15 +128,6 @@
         <li>在小程序中打开“微信聊天文件打印”，从聊天里选择一个或多个文件后提交，任务会发到这台 NAS 的打印机。</li>
       </ol>
       <div class="src-actions"><a class="btn btn-default" href="{{ url_for('cloud_print_page') }}">查看云打印与绑定状态</a><button type="button" class="btn btn-primary" data-src-back>返回</button></div>
-    </div>
-    <div class="src-panel" id="qqPanel" hidden>
-      <p>QQ 暂时还不能在这里直接选择聊天文件，请先把文件保存到本机：</p>
-      <ol>
-        <li><b>电脑 QQ：</b>在聊天中右键文件，选择“另存为”；或点“打开文件夹”找到文件。</li>
-        <li><b>手机 QQ：</b>打开文件，点右上角“…”，选择“保存到手机”或“用其他应用打开”。</li>
-        <li>保存后回到这里，点击“选择本地文件”。</li>
-      </ol>
-      <div class="src-actions"><button type="button" class="btn btn-default" data-src-back>返回</button><button type="button" class="btn btn-primary" data-src="local">选择本地文件</button></div>
     </div>
   </div>
 </div>
@@ -197,13 +187,13 @@ function generateServerPreview(file,ext){
 function escHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function clearFile(){selectedFiles=[];if(previewRequest){try{previewRequest.abort()}catch(_){}}fileInput.value='';selectedFileObject=null;selectedExt='';selected.hidden=true;submitBtn.disabled=true;submitBtn.textContent='生成预览后确认打印';previewToken='';previewPageTemplate='';previewPageCount=0;previewCurrentPage=1;document.getElementById('previewToken').value='';document.getElementById('previewCard').hidden=true;document.getElementById('previewPager').hidden=true;document.getElementById('progressWrap').hidden=true;document.getElementById('previewImage').removeAttribute('src');}
 document.getElementById('previewPrev').onclick=()=>loadPreviewPage(previewCurrentPage-1);document.getElementById('previewNext').onclick=()=>loadPreviewPage(previewCurrentPage+1);
-const sourceDialog=document.getElementById('sourceDialog'),sourceList=document.getElementById('sourceList'),wechatPanel=document.getElementById('wechatPanel'),qqPanel=document.getElementById('qqPanel');
-function showSourcePanel(panel){sourceList.hidden=panel!==null;wechatPanel.hidden=panel!==wechatPanel;qqPanel.hidden=panel!==qqPanel;document.getElementById('sourceDialogTitle').textContent=panel===wechatPanel?'微信聊天文件':(panel===qqPanel?'QQ 聊天文件':'选择文件来源');}
+const sourceDialog=document.getElementById('sourceDialog'),sourceList=document.getElementById('sourceList'),wechatPanel=document.getElementById('wechatPanel');
+function showSourcePanel(panel){sourceList.hidden=panel!==null;wechatPanel.hidden=panel!==wechatPanel;document.getElementById('sourceDialogTitle').textContent=panel===wechatPanel?'微信聊天文件':'选择文件来源';}
 function openSourceDialog(){showSourcePanel(null);sourceDialog.hidden=false;const first=sourceList.querySelector('.src-option');if(first)first.focus();}
 function closeSourceDialog(){sourceDialog.hidden=true;}
 if(/MicroMessenger/i.test(navigator.userAgent)){document.getElementById('wechatScanTip').textContent='在微信里长按上面的小程序码，选择“识别小程序码”。';}
 else if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){document.getElementById('wechatScanTip').textContent='截图保存上面的小程序码，在微信“扫一扫”里点相册识别；也可以用另一台设备上的微信扫码。';}
-sourceDialog.addEventListener('click',e=>{if(e.target===sourceDialog||e.target.closest('[data-src-close]')){closeSourceDialog();return;}if(e.target.closest('[data-src-back]')){showSourcePanel(null);return;}const opt=e.target.closest('[data-src]');if(!opt)return;const src=opt.dataset.src;if(src==='local'){closeSourceDialog();const mode=document.getElementById('epPrintModeValue');if(!mode||mode.value==='STANDARD')fileInput.multiple=true;fileInput.click();}else if(src==='wechat'){showSourcePanel(wechatPanel);}else if(src==='qq'){showSourcePanel(qqPanel);}});
+sourceDialog.addEventListener('click',e=>{if(e.target===sourceDialog||e.target.closest('[data-src-close]')){closeSourceDialog();return;}if(e.target.closest('[data-src-back]')){showSourcePanel(null);return;}const opt=e.target.closest('[data-src]');if(!opt)return;const src=opt.dataset.src;if(src==='local'){closeSourceDialog();const mode=document.getElementById('epPrintModeValue');if(!mode||mode.value==='STANDARD')fileInput.multiple=true;fileInput.click();}else if(src==='wechat'){showSourcePanel(wechatPanel);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sourceDialog.hidden)closeSourceDialog();});
 document.getElementById('selectFileBtn').onclick=e=>{e.stopPropagation();openSourceDialog();};zone.onclick=e=>{if(e.target===fileInput)return;openSourceDialog();};zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSourceDialog();}};fileInput.onchange=()=>setFiles(fileInput.files);document.getElementById('clearFileBtn').onclick=clearFile;
 ['dragenter','dragover'].forEach(t=>zone.addEventListener(t,e=>{e.preventDefault();zone.classList.add('dragover')}));['dragleave','drop'].forEach(t=>zone.addEventListener(t,e=>{e.preventDefault();zone.classList.remove('dragover')}));zone.addEventListener('drop',e=>setFiles(e.dataTransfer.files));
