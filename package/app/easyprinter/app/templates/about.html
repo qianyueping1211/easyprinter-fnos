@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}关于 EasyPrinter - 易打印{% endblock %}
+{% block page_title %}关于 EasyPrinter{% endblock %}
+{% block extra_head %}
+<style>
+.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.feature-item{padding:12px;border:1px solid var(--border-color);border-radius:11px;background:var(--bg-secondary)}.feature-item strong{display:block;margin-bottom:5px}.update-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.update-box{padding:14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-secondary)}.update-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.update-status{font-size:12px;color:var(--text-secondary);line-height:1.7;margin-top:8px;word-break:break-word}.selftest-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-color);font-size:13px}.selftest-row:last-child{border-bottom:0}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#9ca3af}.dot.ok{background:#16a362}.dot.bad{background:#d93025}#applyHotfixBtn:disabled,#dockerUpdateBtn:disabled{background:#e5e7eb!important;color:#9ca3af!important;border:1px solid #d1d5db!important;cursor:not-allowed!important;box-shadow:none!important;opacity:1!important;pointer-events:none}#applyHotfixBtn:disabled:hover,#dockerUpdateBtn:disabled:hover{background:#e5e7eb!important;color:#9ca3af!important;border-color:#d1d5db!important}@media(max-width:800px){.feature-grid{grid-template-columns:1fr 1fr}.update-grid{grid-template-columns:1fr}}@media(max-width:520px){.feature-grid{grid-template-columns:1fr}.update-actions .btn{width:100%}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title">🖨️ EasyPrinter 易打印 for 飞牛 NAS</div><div class="page-subtitle">把连接在飞牛 NAS 上的 USB / 网络打印机变成局域网、Web 云打印和微信小程序可用的共享打印设备。</div></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;">
+  <div class="card"><div class="card-header"><div class="card-title">本地打印永久免费</div></div><div style="font-size:14px;line-height:1.9;color:var(--text-secondary);"><p>在局域网内使用本机 Web 上传、IPP、AirPrint/CUPS 等基础打印能力，<strong style="color:var(--text-primary);">本地打印免费使用</strong>。</p><p>Office 文档由 NAS 本地 LibreOffice 转换后打印，文件无需交给第三方 Office 转换服务。</p></div></div>
+  <div class="card"><div class="card-header"><div class="card-title">☁️ 普通云打印永久免费</div></div><div style="font-size:14px;line-height:1.9;color:var(--text-secondary);"><p>Web 云打印和微信小程序的普通文件、图片打印永久免费，不消耗打印次数；登录 EasyPrinter 云账户后可使用设备绑定、跨网络打印等能力。</p><p><strong style="color:var(--primary);">手机复印、试卷还原等智能文档处理按账号权益使用</strong>，免费版试用、专业版与次数包均以云端实时权益为准。</p></div></div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div><div class="card-title">📱 微信小程序 · fnOS 当前开放能力</div><div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">当前 fnOS 向云端开放普通文件打印和图片打印；其他专项处理器不作为 fnOS 云端能力对外声明。</div></div><button id="selftestBtn" class="btn btn-default btn-sm" onclick="runPrintSelftest()">运行本地处理器自检</button></div>
+  <div class="feature-grid">
+    <div class="feature-item"><strong>📄 文件打印 · 已开放</strong><span>PDF / Word / Excel / PPT / TXT，Office 在 NAS 本地转 PDF。</span></div>
+    <div class="feature-item"><strong>🖼️ 图片打印 · 已开放</strong><span>自动读取图片方向，按横图/竖图选择对应纸张方向并生成打印 PDF。</span></div>
+  </div>
+  <div id="selftestStatus" class="update-status">手机复印、试卷还原、证件打印、发票打印等专项处理当前不向 fnOS 设备下发；本地处理器自检仅用于验证运行环境，不代表小程序会向本设备开放对应能力。最终 CUPS 与实体打印机仍需实机测试。</div>
+  <div id="selftestResults" style="display:none;margin-top:10px;"></div>
+</div>
+
+<div class="card"><div class="card-header"><div class="card-title">🧩 基于 CUPS 的本地打印基础</div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;align-items:start;">
+    <div style="font-size:14px;line-height:1.9;color:var(--text-secondary);">
+      <p>EasyPrinter fnOS 的底层打印队列、USB/网络打印机管理与打印任务提交基于 <strong style="color:var(--text-primary);">CUPS（Common UNIX Printing System）</strong>。</p>
+      <p>EasyPrinter 在 CUPS 之上提供打印机发现、驱动管理、LibreOffice Office 转 PDF、Web 打印、AirPrint、云打印/小程序普通打印、本地专项处理器和耗材管理。</p>
+      <p>A3 试卷拆分与 OFD 当前仍保持关闭，不会向不支持的飞牛版本下发。</p>
+    </div>
+    <div class="mini-stat" style="padding:14px 16px;"><span>CUPS 状态</span><strong style="font-size:18px;">{{ '运行正常' if cups_info.ready else '异常/未就绪' }}</strong><div style="margin-top:10px;color:var(--text-secondary);font-size:12px;line-height:1.8;">版本：{{ cups_info.version }}<br>已管理打印机：{{ cups_info.printers }} 台</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div><div class="card-title">⬆️ 在线更新</div><div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">程序热更新 + Docker 整包更新，两级更新均保留校验和回滚保护。</div></div><button id="checkUpdateBtn" class="btn btn-default btn-sm" onclick="checkFnosUpdate()">检查更新</button></div>
+  <div class="update-grid">
+    <div class="update-box">
+      <strong>⚡ 程序热更新</strong>
+      <div class="update-status">仅更新允许的 Python 业务代码、模板和静态资源。ZIP 与逐文件 SHA-256 均校验；更新器、安全骨架和配置文件禁止热替换。失败自动恢复备份，安装后仅重载 Python 服务，CUPS 不重启。</div>
+      <div id="hotfixStatus" class="update-status">正在读取状态…</div>
+      <div class="update-actions"><button id="applyHotfixBtn" class="btn btn-primary btn-sm" onclick="applyHotfix()" disabled>安装热更新</button><button id="rollbackHotfixBtn" class="btn btn-default btn-sm" onclick="rollbackHotfix()" disabled>回滚上次热更新</button></div>
+    </div>
+    <div class="update-box">
+      <strong>🐳 Docker 整包更新</strong>
+      <div class="update-status">用于 Python 运行环境、LibreOffice、OpenCV、CUPS 配置、驱动依赖和更新器自身的升级。宿主机更新器只接受官方镜像 + 不可变 sha256 digest，更新后做健康检查，失败自动恢复上一版 Compose。</div>
+      <div id="dockerUpdateStatus" class="update-status">正在读取状态…</div>
+      <div class="update-actions"><button id="dockerUpdateBtn" class="btn btn-primary btn-sm" onclick="requestDockerUpdate()" disabled>更新 Docker</button></div>
+    </div>
+  </div>
+  <div id="updateMessage" class="update-status">正式版默认每 6 小时自动检查一次，但不会自动安装；有打印任务时禁止更新。</div>
+</div>
+
+<div class="card"><div class="card-header"><div class="card-title">📱 扫码注册 / 绑定当前飞牛 NAS</div></div><p style="color:var(--text-secondary);line-height:1.8;">点击后生成 5 分钟有效的微信小程序码。新用户可在小程序完成登录/注册并绑定当前 NAS；已有用户直接绑定即可。</p><button id="aboutBindBtn" class="btn btn-primary" onclick="createAboutBindCode()">生成扫码注册/绑定二维码</button><div id="aboutBindBox" style="display:none;margin-top:16px;text-align:center;"><img id="aboutBindImage" style="width:230px;max-width:80vw;background:#fff;padding:8px;border:1px solid var(--border);border-radius:12px;" alt="微信小程序码"><div id="aboutBindText" style="font-size:12px;color:var(--text-secondary);margin-top:8px;"></div></div></div>
+<div class="card"><div class="card-header"><div class="card-title">💻 Windows 虚拟打印机客户端</div></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;"><div style="line-height:1.9;color:var(--text-secondary);"><p><strong style="color:var(--text-primary);">Windows 7 / 10 / 11 使用同一个 EasyPrinter Virtual Client V2 安装包。</strong>首次运行自动发现局域网中的 Windows 主程序或飞牛 NAS，授权后即可在任意 Windows 软件的打印界面中选择 EasyPrinterClient。</p><p>安装包文件名固定为 <code>EasyPrinterVirtualClientSetup.exe</code>。安装和 Windows/macOS 直连 IPP 的逐步方法已整理到“连接与安装指南”。</p></div><div style="text-align:center;display:flex;flex-direction:column;gap:8px;"><a class="btn btn-primary" href="{{ virtual_client_installer_url }}">⬇ 下载虚拟打印机客户端</a><a class="btn btn-default" href="{{ url_for('connection_guide_page') }}">查看详细连接方法</a></div></div></div>
+<div class="card"><div class="card-header"><div class="card-title">版本与服务</div></div><table style="width:100%;line-height:2;"><tr><td style="width:140px;color:var(--text-secondary);">fnOS 基础版本</td><td>EasyPrinter {{ APP_VERSION }}</td></tr><tr><td style="color:var(--text-secondary);">设备来源</td><td>飞牛 NAS · FNOS_NAS</td></tr><tr><td style="color:var(--text-secondary);">云连接</td><td><span class="pill {{ 'pill-success' if cloud_status.online else 'pill-default' }}">{{ '已连接' if cloud_status.online else '离线/连接中' }}</span></td></tr><tr><td style="color:var(--text-secondary);">设备 ID</td><td><code>{{ cloud_status.device_id }}</code></td></tr><tr><td style="color:var(--text-secondary);">服务提供</td><td><a href="{{ official_website_url }}" target="_blank" rel="noopener">赤橙网络</a></td></tr></table></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let latestFnosUpdate=null;
+function createAboutBindCode(){var btn=document.getElementById('aboutBindBtn'),box=document.getElementById('aboutBindBox'),img=document.getElementById('aboutBindImage'),txt=document.getElementById('aboutBindText');btn.disabled=true;btn.textContent='正在生成…';box.style.display='block';txt.textContent='正在向云服务器申请小程序码…';fetch('/api/cloud/bind-code',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.json().then(d=>({ok:r.ok,d:d}))).then(x=>{if(!x.ok||!x.d.success)throw new Error(x.d.message||x.d.error_code||'生成失败');var d=x.d.data||{};if(!d.qrcode_png_base64)throw new Error('云服务器未返回二维码');img.src='data:image/png;base64,'+d.qrcode_png_base64;txt.textContent='请使用微信扫码。有效期至：'+(d.expires_at||'约 5 分钟')+'；新用户注册后即可免费使用普通文件/图片打印，智能文档功能按账号权益使用。';}).catch(e=>{img.removeAttribute('src');txt.textContent='生成失败：'+e.message;}).finally(()=>{btn.disabled=false;btn.textContent='重新生成扫码注册/绑定二维码';});}
+function updateApi(path){return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(async r=>{let d={};try{d=await r.json()}catch(e){}if(!r.ok||d.success===false)throw new Error(d.message||d.error_code||('HTTP '+r.status));return d.data||d;});}
+async function loadUpdateStatus(){try{let r=await fetch('/api/system/update/status'),d=await r.json(),s=d.data||{};let hot=s.active_hotfix?('已安装热补丁 '+s.active_hotfix):'当前未安装独立热补丁';if(s.busy_reason)hot+=' · '+s.busy_reason;document.getElementById('hotfixStatus').textContent=hot;document.getElementById('rollbackHotfixBtn').disabled=!s.rollback_available;let dr=s.docker_result||{};document.getElementById('dockerUpdateStatus').textContent=dr.status?('最近状态：'+dr.status+(dr.version?' · '+dr.version:'')+(dr.message?' · '+dr.message:'')):'基础镜像版本 {{ APP_VERSION }}';}catch(e){document.getElementById('updateMessage').textContent='更新状态读取失败：'+e.message;}}
+async function checkFnosUpdate(){let btn=document.getElementById('checkUpdateBtn'),msg=document.getElementById('updateMessage');btn.disabled=true;msg.textContent='正在连接官方更新服务器…';try{latestFnosUpdate=await updateApi('/api/system/update/check');let local=latestFnosUpdate.local||{},remote=latestFnosUpdate.version||'未发布';document.getElementById('hotfixStatus').textContent=latestFnosUpdate.hotfix_update_available?'发现程序热更新：'+((latestFnosUpdate.hotfix||{}).version||remote):('程序已是最新 · '+(local.active_hotfix||'无独立热补丁'));document.getElementById('dockerUpdateStatus').textContent=latestFnosUpdate.docker_update_available?'发现 Docker '+remote+' · 将使用镜像 digest 校验':'Docker 基础版本已是最新：'+(local.base_version||'{{ APP_VERSION }}');document.getElementById('applyHotfixBtn').disabled=!latestFnosUpdate.hotfix_update_available;document.getElementById('dockerUpdateBtn').disabled=!latestFnosUpdate.docker_update_available;msg.textContent=latestFnosUpdate.changelog?('更新说明：'+latestFnosUpdate.changelog):'检查完成';}catch(e){msg.textContent='检查更新失败：'+e.message;}finally{btn.disabled=false;await loadUpdateStatus();}}
+async function applyHotfix(){if(!confirm('确认安装程序热更新？有未完成打印任务时系统会拒绝更新。'))return;let msg=document.getElementById('updateMessage');msg.textContent='正在下载、校验并安装热更新…';try{let d=await updateApi('/api/system/update/hotfix/apply');msg.textContent=d.message||'热更新已安装，服务即将重新加载';}catch(e){msg.textContent='热更新失败：'+e.message;}}
+async function rollbackHotfix(){if(!confirm('确认回滚上一次热更新？'))return;let msg=document.getElementById('updateMessage');msg.textContent='正在回滚…';try{await updateApi('/api/system/update/hotfix/rollback');msg.textContent='回滚完成，服务即将重新加载';}catch(e){msg.textContent='回滚失败：'+e.message;}}
+async function requestDockerUpdate(){if(!confirm('Docker 整包更新会重建 EasyPrinter 容器。请确认当前没有打印任务，继续吗？'))return;let msg=document.getElementById('updateMessage');msg.textContent='正在提交 Docker 更新请求…';try{let d=await updateApi('/api/system/update/docker/request');msg.textContent=d.message||'Docker 更新请求已提交';document.getElementById('dockerUpdateBtn').disabled=true;setTimeout(loadUpdateStatus,3000);}catch(e){msg.textContent='Docker 更新请求失败：'+e.message;}}
+async function runPrintSelftest(){let btn=document.getElementById('selftestBtn'),status=document.getElementById('selftestStatus'),box=document.getElementById('selftestResults');btn.disabled=true;status.textContent='正在生成测试文档并运行本地处理器，请勿关闭页面…';box.style.display='none';try{let r=await fetch('/api/system/diagnostics/print-flows',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}),d=await r.json(),data=d.data||{},items=data.results||{};box.innerHTML=Object.keys(items).map(k=>{let x=items[k]||{};return '<div class="selftest-row"><div><span class="dot '+(x.ok?'ok':'bad')+'"></span><strong>'+String(x.label||k)+'</strong></div><div style="text-align:right;color:var(--text-secondary);max-width:70%">'+String(x.detail||'')+'</div></div>';}).join('');box.style.display='block';status.textContent=data.all_ok?'本地处理环境自检全部通过。仍需用实体打印机做最终出纸验收。':'存在未通过项目，请按下方结果修复后再发布。';}catch(e){status.textContent='本地处理器自检执行失败：'+e.message;}finally{btn.disabled=false;}}
+document.addEventListener('DOMContentLoaded',loadUpdateStatus);
+</script>
+{% endblock %}

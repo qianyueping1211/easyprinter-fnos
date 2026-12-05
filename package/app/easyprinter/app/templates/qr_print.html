@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}二维码打印 - EasyPrinter 易打印{% endblock %}
+{% block page_title %}二维码手机打印{% endblock %}
+{% block extra_head %}
+<style>
+    .qr-print-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; }
+    .qr-print-grid img { max-width:100%; height:auto !important; }
+    @media (max-width:768px) {
+        .qr-print-grid { grid-template-columns:1fr; gap:12px; }
+        .qr-print-grid .btn { width:100%; justify-content:center; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="qr-print-grid">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">📱 手机扫码打印</div>
+        </div>
+        <div class="qr-container">
+            <img src="{{ url_for('qr_png') }}?url={{ upload_url|urlencode }}" alt="打印二维码" style="width: 240px; height: 240px;">
+            <p style="font-size: 15px; font-weight: 500; margin-bottom: 8px;">手机扫描二维码上传文件打印</p>
+            <div class="qr-url">{{ upload_url }}</div>
+            <p style="color: var(--text-secondary); font-size: 13px;">
+                确保手机与飞牛NAS在同一局域网内，使用微信/浏览器扫码即可上传PDF、图片、Office文档进行打印。
+            </p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">🔗 快速访问链接</div>
+        </div>
+        <div style="padding: 8px 0;">
+            <div style="margin-bottom: 20px;">
+                <div style="font-weight: 500; margin-bottom: 8px;">📤 手机上传页面</div>
+                <div class="qr-url" style="margin-bottom: 8px;">{{ upload_url }}</div>
+                <a href="{{ upload_url }}" target="_blank" class="btn btn-primary btn-sm">打开上传页面</a>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <div style="font-weight: 500; margin-bottom: 8px;">🖥️ 管理后台</div>
+                <div class="qr-url" style="margin-bottom: 8px;">{{ admin_url }}</div>
+                <a href="{{ admin_url }}" target="_blank" class="btn btn-default btn-sm">打开管理后台</a>
+            </div>
+            <div>
+                <div style="font-weight: 500; margin-bottom: 8px;">📱 管理后台二维码</div>
+                <img src="{{ url_for('qr_png') }}?url={{ admin_url|urlencode }}&size=5" alt="管理后台二维码" style="width: 150px; height: 150px; border-radius: 8px;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">💡 使用说明</div>
+    </div>
+    <div style="color: var(--text-secondary); font-size: 14px; line-height: 2;">
+        <p><strong>1. 隔空打印（AirPrint）：</strong>iPhone/iPad/Mac 用户无需扫码，直接在应用中点击"打印"即可自动发现在同一网络中的打印机。</p>
+        <p><strong>2. 扫码上传打印：</strong>使用手机扫描左侧二维码，在打开的网页中选择文件上传，支持PDF、图片、Word/Excel/PPT等格式。</p>
+        <p><strong>3. 安卓手机打印：</strong>安卓用户可使用系统打印服务（如Mopria Print Service）或扫码上传方式打印。</p>
+        <p><strong>4. Windows/Mac电脑打印：</strong>可通过添加网络打印机（IPP协议）访问，或在浏览器中打开管理后台上传打印。</p>
+    </div>
+</div>
+{% endblock %}

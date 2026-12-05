@@ -1,0 +1,65 @@
+name: easyprinter
+services:
+  easyprinter:
+    image: crpi-w8490stl5bb8lx5u.cn-beijing.personal.cr.aliyuncs.com/easyprinter/easyprinter:1.8.8@sha256:45ca23bd845d271303548bf4a77dd407eabea5487e3591eac7835d88be87d6d6
+    container_name: easyprinter-fnos
+    restart: unless-stopped
+    network_mode: host
+    privileged: true
+    entrypoint: ["python3", "-u", "/app/fast_entrypoint.py"]
+    environment:
+      - TZ=Asia/Shanghai
+      - LANG=zh_CN.UTF-8
+      - LANGUAGE=zh_CN:zh
+      - LC_ALL=zh_CN.UTF-8
+      - WEB_PORT=6310
+      - CUPS_PORT=631
+      - CUPS_FALLBACK_PORTS=8631,10631,16310
+      - AIRPRINT_ENABLED=true
+      - EASYPRINTER_CLOUD_ENABLED=true
+      - EASYPRINTER_CLOUD_API_URL=https://api.ccwl.net.cn
+      - EASYPRINTER_OFFICIAL_WEBSITE_URL=https://www.ccwl.net.cn
+      - EASYPRINTER_WINDOWS_VIRTUAL_CLIENT_URL=https://www.ccwl.net.cn/download/EasyPrinterVirtualClientSetup.exe
+      - EASYPRINTER_CLOUD_HEARTBEAT_SECONDS=30
+      - EASYPRINTER_CLOUD_POLL_SECONDS=3
+      # Preview idle uses the shared WS health fallback below, plus its jitter.
+      # PREVIEW_POLL_SECONDS remains its minimum; jobs use their own wake gate.
+      - EASYPRINTER_CLOUD_PREVIEW_POLL_SECONDS=10
+      - EASYPRINTER_CLOUD_PREVIEW_POLL_JITTER_SECONDS=3
+      - EASYPRINTER_CLOUD_UNHEALTHY_POLL_SECONDS=10
+      - EASYPRINTER_CLOUD_HEALTHY_POLL_SECONDS=60
+      - EASYPRINTER_UPDATE_CHANNEL=stable
+      - EASYPRINTER_UPDATE_CHECK_SECONDS=21600
+      # 正式版默认只自动检查，不自动安装。管理员可在“关于 EasyPrinter”页面手工确认更新。
+      - EASYPRINTER_AUTO_HOTFIX=false
+      - EASYPRINTER_AUTO_DOCKER_UPDATE=false
+      - EASYPRINTER_LIBREOFFICE_PROFILE=/data/libreoffice-profile
+      - EASYPRINTER_LIBREOFFICE_HOME=/data/libreoffice-home
+    volumes:
+      - ./ui-overrides/style.css:/app/static/css/style.css:ro
+      - /var/apps/easyprinter/shares/easyprinter/data:/data
+      - /var/apps/easyprinter/shares/easyprinter/cups:/etc/cups
+      - /var/run/dbus:/var/run/dbus
+      - /dev/bus/usb:/dev/bus/usb
+      # 可把自己合法拥有的 Windows 字体（.ttf/.ttc/.otf）放到此目录，容器启动后自动 fc-cache。
+      - /var/apps/easyprinter/shares/easyprinter/fonts:/usr/share/fonts/easyprinter:rw
+    devices:
+      - /dev/usb:/dev/usb
+    cap_add:
+      - NET_ADMIN
+      - SYS_ADMIN
+      - MKNOD
+    # Check the app and print scheduler. Avahi may be provided by the fnOS host.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PORT=$$(cat /data/runtime/cups-port 2>/dev/null || echo 0);
+          test "$${PORT}" -gt 0 &&
+          curl -fsS --max-time 3 http://127.0.0.1:6310/api/health >/dev/null &&
+          curl -fsS --max-time 3 http://127.0.0.1:6310/api/virtual-client/info >/dev/null &&
+          curl -fsS --max-time 3 http://127.0.0.1:$${PORT}/ >/dev/null
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s

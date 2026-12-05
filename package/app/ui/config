@@ -1,0 +1,14 @@
+{
+    ".url": {
+        "easyprinter.Application": {
+            "title": "打印",
+            "icon": "images/icon_{0}.png",
+            "type": "iframe",
+            "protocol": "",
+            "url": "/app/easyprinter/upload",
+            "allUsers": true,
+            "gatewayPrefix": "/app/easyprinter",
+            "gatewaySocket": "easyprinter.sock"
+        }
+    }
+}

@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}智能耗材 - EasyPrinter{% endblock %}
+{% block page_title %}智能耗材{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <div class="page-title">智能耗材</div>
+    <div class="page-subtitle">优先读取打印机真实余量；USB 等无法读取时，按打印历史与官方额定页数估算。进入页面自动加载默认耗材的真实联盟商品；切换耗材型号时自动更新。</div>
+  </div>
+  <button class="btn btn-default" onclick="refreshAllSupplies(this)">↻ 检测真实余量</button>
+</div>
+
+{% if printers %}
+<div class="supply-printer-list">
+{% for printer in printers %}
+{% set info = printer.supplies or {} %}
+{% set usage = printer.usage or {} %}
+{% set catalog = printer.consumable_catalog or {} %}
+<section class="card supply-printer-panel" data-printer="{{ printer.name|e }}">
+  <div class="supply-printer-header">
+    <div class="printer-info compact">
+      <div class="printer-icon">🖨️</div>
+      <div>
+        <div class="printer-name">{{ printer.display_name or printer.name }}</div>
+        <div class="printer-meta">{{ printer.make_model or catalog.model or printer.name }} · {{ 'USB/本地队列' if printer.device_uri and printer.device_uri.startswith('usb://') else (printer.device_uri or 'CUPS') }}</div>
+      </div>
+    </div>
+    <div class="supply-header-actions">
+      {% if info.has_data %}<span class="pill pill-success">设备实测</span>{% else %}<span class="pill pill-info">打印量估算</span>{% endif %}
+      <button class="btn btn-default btn-sm" onclick="refreshOne('{{ printer.name|e }}', this)">重新检测</button>
+    </div>
+  </div>
+
+  <div class="supply-usage-grid">
+    <div class="mini-stat"><span>累计打印</span><strong>{{ usage.printed_pages or 0 }} 页</strong></div>
+    <div class="mini-stat"><span>近 30 天</span><strong>{{ usage.recent_30d_pages or 0 }} 页</strong></div>
+    <div class="mini-stat"><span>完成任务</span><strong>{{ usage.completed_jobs or 0 }} 个</strong></div>
+    <div class="mini-stat"><span>耗材档案</span><strong>{{ printer.consumable_items|length }} 种</strong></div>
+  </div>
+
+  {% if printer.consumable_items %}
+  <div class="supply-model-grid">
+    {% for item in printer.consumable_items %}
+    <button type="button" class="supply-model-card" data-model="{{ item.model|e }}" data-printer="{{ printer.name|e }}" onclick="selectConsumable(this)">
+      <div class="supply-model-top">
+        <div>
+          <div class="supply-model-code">{{ item.model or '耗材' }}</div>
+          <div class="supply-model-name">{{ item.name }}</div>
+        </div>
+        <span class="supply-status {{ item.status }}">{{ item.status_label }}</span>
+      </div>
+      <div class="supply-level-row"><strong>{{ item.level_percent }}%</strong><span>{{ item.source_label }}</span></div>
+      <div class="supply-track"><span class="supply-fill {% if item.level_percent <= 10 %}critical{% elif item.level_percent <= 25 %}warning{% endif %}" style="width:{{ item.level_percent }}%"></span></div>
+      <div class="supply-model-metrics">
+        <span>额定 <b>{{ item.rated_pages }}</b> 页</span>
+        <span>预计剩余 <b>{{ item.remaining_pages }}</b> 页</span>
+        <span>约 <b>{{ item.days_remaining }}</b> 天</span>
+      </div>
+    </button>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state compact-empty">
+    <div class="empty-icon">📦</div>
+    <div><strong>暂未匹配到耗材型号</strong><div class="page-subtitle">识别型号：{{ printer.make_model or printer.device_uri or printer.name }}。内置耗材库与云端耗材库均未找到匹配项。</div></div>
+  </div>
+  {% endif %}
+
+  <div class="goods-panel" id="goods-{{ loop.index }}" data-goods-panel>
+    <div class="goods-panel-head">
+      <div><div class="card-title" data-goods-title>推荐商品</div><div class="page-subtitle" data-goods-subtitle>正在自动加载默认耗材商品…</div></div>
+      <span class="pill pill-default">实时商品</span>
+    </div>
+    <div class="goods-content" data-goods-content><div class="goods-placeholder"><span class="spinner"></span> 正在加载默认耗材商品…</div></div>
+  </div>
+</section>
+{% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty-state"><div class="empty-icon">🖨️</div><div><strong>暂无打印机</strong><div class="page-subtitle">请先在“打印机”页面添加 USB 或网络打印机。</div></div></div></div>
+{% endif %}
+
+<div class="info-banner">
+  <div class="info-banner-icon">i</div>
+  <div><strong>估算规则与 Windows 客户端一致</strong><div>无法读取真实耗材余量时：剩余百分比 =（耗材额定页数 − 已完成打印页数）÷ 耗材额定页数；近 30 天用量用于估算剩余天数。该值为使用量估算，不代表打印机传感器实测值。</div></div>
+</div>
+
+<div id="purchaseQrModal" class="modal-backdrop" style="display:none" onclick="if(event.target===this)closePurchaseQr()">
+  <div class="modal-card purchase-modal">
+    <div class="modal-head"><div><div class="modal-title">扫码购买</div><div id="qrPlatform" class="page-subtitle"></div></div><button type="button" class="btn btn-default btn-sm" onclick="closePurchaseQr()">关闭</button></div>
+    <div id="qrTitle" class="purchase-title"></div>
+    <div class="purchase-qr"><img id="purchaseQrImage" alt="购买二维码"></div>
+    <div class="page-subtitle" style="text-align:center;margin-top:8px;">微信扫码打开商品页面</div>
+    <div class="modal-actions" style="grid-template-columns:1fr;"><a id="qrOpen" class="btn btn-primary" target="_blank" rel="noopener noreferrer">在浏览器打开商品</a></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function refreshOne(name, button){
+  if(button){button.disabled=true;button.textContent='检测中…';}
+  fetch('/api/printers/'+encodeURIComponent(name)+'/supplies?force=1').then(r=>r.json()).then(()=>location.reload()).catch(e=>{alert('耗材检测失败: '+e.message);if(button){button.disabled=false;button.textContent='重新检测';}});
+}
+function refreshAllSupplies(button){
+  if(button){button.disabled=true;button.textContent='检测中…';}
+  fetch('/api/printers/supplies?force=1').then(r=>r.json()).then(()=>location.reload()).catch(e=>{alert('耗材检测失败: '+e.message);if(button){button.disabled=false;button.textContent='↻ 检测真实余量';}});
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function platformLabel(value){const p=String(value||'').toLowerCase();if(p==='pdd'||p.includes('pinduoduo'))return '拼多多';if(p==='jd'||p.includes('jingdong'))return '京东';return value||'联盟商品';}
+function formatSales(value,text){if(String(text||'').trim())return String(text).trim();const n=Math.max(0,Number(value)||0);if(n>=10000)return (n/10000).toFixed(n>=100000?0:1).replace(/\.0$/,'')+'万+';if(n>=1000)return (n/1000).toFixed(1).replace(/\.0$/,'')+'千+';return n>0?String(n):'暂无数据';}
+function fallbackReason(g,model){
+  if(g.recommend_reason)return String(g.recommend_reason);
+  const compact=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g,'');
+  const title=compact(g.title),m=compact(model);const parts=[];
+  if(m&&title.includes(m))parts.push('耗材型号精准匹配');else parts.push('与 '+model+' 高相关');
+  if(Number(g.sales||0)>=1000)parts.push('销量较高');
+  if(Number(g.coupon||0)>0)parts.push('当前有优惠');
+  return parts.join(' · ');
+}
+function selectConsumable(button,autoLoad=false){
+  const panel=button.closest('.supply-printer-panel');
+  panel.querySelectorAll('.supply-model-card').forEach(x=>x.classList.toggle('selected',x===button));
+  const goodsPanel=panel.querySelector('[data-goods-panel]');const content=goodsPanel.querySelector('[data-goods-content]');
+  const title=goodsPanel.querySelector('[data-goods-title]');const subtitle=goodsPanel.querySelector('[data-goods-subtitle]');
+  const printer=button.dataset.printer, model=button.dataset.model;
+  title.textContent=model+' 推荐商品';subtitle.textContent='正在匹配 '+model+' 的联盟商品…';
+  content.innerHTML='<div class="goods-placeholder"><span class="spinner"></span> 正在加载商品…</div>';
+  if(!autoLoad) goodsPanel.scrollIntoView({behavior:'smooth',block:'nearest'});
+  fetch('/api/consumables/recommend?printer='+encodeURIComponent(printer)+'&model='+encodeURIComponent(model))
+    .then(r=>r.json().then(j=>({ok:r.ok,data:j}))).then(({ok,data})=>{
+      if(!ok||!data.success) throw new Error(data.message||'商品查询失败');
+      const goods=data.goods||[];subtitle.textContent=goods.length?('已为 '+model+' 匹配 '+goods.length+' 件商品'):'';
+      if(!goods.length){content.innerHTML='<div class="goods-placeholder">'+esc(data.message||'暂未匹配到可购买商品，请稍后重试。')+'</div>';return;}
+      content.innerHTML='<div class="goods-grid">'+goods.map(g=>{
+        const u=g.purchase_url||g.promotion_url||'',platform=platformLabel(g.platform),reason=fallbackReason(g,model),sales=formatSales(g.sales,g.sales_text);
+        return '<article class="goods-card">'+
+          (g.image_url?'<img class="goods-image" src="'+esc(g.image_url)+'" referrerpolicy="no-referrer" loading="lazy">':'<div class="goods-image placeholder">📦</div>')+
+          '<div class="goods-body"><div class="goods-title">'+esc(g.title||g.keyword||model)+'</div>'+
+          '<div class="goods-price-row"><strong>'+(g.price?'¥'+esc(g.price):'查看商品')+'</strong><span class="pill pill-default goods-platform">'+esc(platform)+'</span></div>'+
+          '<div class="goods-meta-row"><span class="goods-sales">销量：<b>'+esc(sales)+'</b></span>'+(Number(g.coupon||0)>0?'<span>优惠 ¥'+esc(g.coupon)+'</span>':'')+'</div>'+
+          '<div class="goods-reason"><strong>推荐理由：</strong>'+esc(reason)+'</div>'+
+          '<div class="goods-actions"><a class="btn btn-default btn-sm" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">打开商品</a><button class="btn btn-primary btn-sm" type="button" data-url="'+esc(u)+'" data-title="'+esc(g.title||model)+'" data-platform="'+esc(platform)+'" onclick="showPurchaseQrFromButton(this)">扫码购买</button></div></div></article>';
+      }).join('')+'</div>';
+    }).catch(err=>{subtitle.textContent='商品服务暂不可用';content.innerHTML='<div class="goods-placeholder">'+esc(err.message)+'</div>';});
+}
+function showPurchaseQrFromButton(button){showPurchaseQr(button.dataset.url||'',button.dataset.title||'',button.dataset.platform||'');}
+function showPurchaseQr(url,title,platform){if(!/^https?:\/\//i.test(url||'')){alert('商品购买地址无效');return;}document.getElementById('qrTitle').textContent=title||'耗材商品';document.getElementById('qrPlatform').textContent=platformLabel(platform);document.getElementById('qrOpen').href=url;document.getElementById('purchaseQrImage').src='/api/qr.png?size=8&url='+encodeURIComponent(url);document.getElementById('purchaseQrModal').style.display='flex';}
+function closePurchaseQr(){document.getElementById('purchaseQrModal').style.display='none';document.getElementById('purchaseQrImage').removeAttribute('src');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePurchaseQr();});
+document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('.supply-printer-panel').forEach(panel=>{const first=panel.querySelector('.supply-model-card');if(first)selectConsumable(first,true);});});
+</script>
+{% endblock %}

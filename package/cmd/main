@@ -1,0 +1,1290 @@
+#!/bin/bash
+
+APP_NAME="easyprinter"
+DOCKER_NAME="easyprinter-fnos"
+SCRIPT_PATH=$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")
+SCRIPT_DIR=$(cd "$(dirname "$SCRIPT_PATH")" 2>/dev/null && pwd)
+DEFAULT_APPDEST=""
+if [ -n "$SCRIPT_DIR" ]; then
+    DEFAULT_APPDEST=$(cd "${SCRIPT_DIR}/.." 2>/dev/null && pwd)
+fi
+APPDEST="${TRIM_APPDEST:-$DEFAULT_APPDEST}"
+FILE_PATH=""
+COMPOSE_PROJECT=""
+SHARES_BASE="${EASYPRINTER_SHARES_BASE:-/var/apps/${APP_NAME}/shares/${APP_NAME}}"
+UPDATE_DIR="${EASYPRINTER_UPDATE_DIR:-${SHARES_BASE}/data/update}"
+REQUEST_FILE="${UPDATE_DIR}/docker-update.request"
+RESULT_FILE="${UPDATE_DIR}/docker-update-result.json"
+PID_FILE="${UPDATE_DIR}/host-updater.pid"
+HEARTBEAT_FILE="${UPDATE_DIR}/host-updater.heartbeat"
+LOG_FILE="${UPDATE_DIR}/host-updater.log"
+LOCK_FILE="${UPDATE_DIR}/host-updater.lock"
+GENERATION_FILE="${UPDATE_DIR}/host-updater.generation"
+OFFICIAL_IMAGE_REPO="crpi-w8490stl5bb8lx5u.cn-beijing.personal.cr.aliyuncs.com/easyprinter/easyprinter"
+OFFICIAL_IMAGE_PREFIX="${OFFICIAL_IMAGE_REPO}:"
+HEALTH_ATTEMPTS="${EASYPRINTER_HEALTH_ATTEMPTS:-45}"
+HEALTH_SLEEP_SECONDS="${EASYPRINTER_HEALTH_SLEEP_SECONDS:-2}"
+DAEMON_SLEEP_SECONDS="${EASYPRINTER_DAEMON_SLEEP_SECONDS:-8}"
+STOP_TIMEOUT_SECONDS="${EASYPRINTER_STOP_TIMEOUT_SECONDS:-30}"
+PROC_ROOT="${EASYPRINTER_PROC_ROOT:-/proc}"
+
+mkdir -p "$UPDATE_DIR" 2>/dev/null || true
+chmod 700 "$UPDATE_DIR" 2>/dev/null || true
+
+log_message () {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >>"$LOG_FILE"
+}
+
+compute_generation () {
+    GEN=""
+    if command -v sha256sum >/dev/null 2>&1; then
+        GEN=$(sha256sum "$SCRIPT_PATH" 2>/dev/null | cut -d' ' -f1) || return 1
+    elif command -v shasum >/dev/null 2>&1; then
+        GEN=$(shasum -a 256 "$SCRIPT_PATH" 2>/dev/null | cut -d' ' -f1) || return 1
+    else
+        return 1
+    fi
+    printf '%s' "$GEN" | grep -Eq '^[0-9a-fA-F]{64}$' || return 1
+    printf '%s\n' "$GEN"
+}
+
+# A daemon must never self-exit while a .processing marker exists, because that
+# would abandon an in-flight update transaction (half-modified Compose, renamed
+# container). The transaction itself clears the marker on every exit path.
+generation_matches_current () {
+    if [ -f "${REQUEST_FILE}.processing" ]; then
+        return 0
+    fi
+    [ -n "${DAEMON_GENERATION:-}" ] || return 1
+    DISK_GENERATION=$(compute_generation) || return 1
+    [ "$DISK_GENERATION" = "$DAEMON_GENERATION" ]
+}
+
+resolve_compose_project () {
+    if [ -n "$COMPOSE_PROJECT" ]; then
+        return 0
+    fi
+
+    PROJECT=$(docker inspect "$DOCKER_NAME" --format '{{index .Config.Labels "com.docker.compose.project"}}' 2>/dev/null | tr -d '\r')
+    if [ -n "$PROJECT" ] && [ "$PROJECT" != "<no value>" ]; then
+        if printf '%s' "$PROJECT" | grep -Eq '^[a-zA-Z0-9][a-zA-Z0-9_.-]*$'; then
+            COMPOSE_PROJECT="$PROJECT"
+            return 0
+        fi
+    fi
+    return 1
+}
+
+resolve_compose_file () {
+    if [ -n "$FILE_PATH" ] && [ -f "$FILE_PATH" ]; then
+        resolve_compose_project >/dev/null 2>&1 || true
+        return 0
+    fi
+
+    FILE_PATH=""
+    LABEL_PATH=$(docker inspect "$DOCKER_NAME" --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' 2>/dev/null | tr -d '\r')
+    WORK_DIR=$(docker inspect "$DOCKER_NAME" --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' 2>/dev/null | tr -d '\r')
+    resolve_compose_project >/dev/null 2>&1 || true
+
+    if [ -n "$LABEL_PATH" ] && [ "$LABEL_PATH" != "<no value>" ]; then
+        OLD_IFS="$IFS"
+        IFS=','
+        for CANDIDATE in $LABEL_PATH; do
+            CANDIDATE=$(printf '%s' "$CANDIDATE" | xargs)
+            [ -n "$CANDIDATE" ] || continue
+            case "$CANDIDATE" in
+                /*) ;;
+                *)
+                    if [ -n "$WORK_DIR" ] && [ "$WORK_DIR" != "<no value>" ]; then
+                        CANDIDATE="${WORK_DIR%/}/$CANDIDATE"
+                    fi
+                    ;;
+            esac
+            if [ -f "$CANDIDATE" ]; then
+                FILE_PATH="$CANDIDATE"
+                break
+            fi
+        done
+        IFS="$OLD_IFS"
+    fi
+
+    if [ -z "$FILE_PATH" ]; then
+        for CANDIDATE in \
+            "${APPDEST}/easyprinter/docker-compose.yaml" \
+            "/var/apps/${APP_NAME}/easyprinter/docker-compose.yaml" \
+            /vol*/@appcenter/${APP_NAME}/easyprinter/docker-compose.yaml; do
+            if [ -f "$CANDIDATE" ]; then
+                FILE_PATH="$CANDIDATE"
+                break
+            fi
+        done
+    fi
+
+    [ -n "$FILE_PATH" ] && [ -f "$FILE_PATH" ]
+}
+
+resolve_package_compose_file () {
+    FILE_PATH=""
+    COMPOSE_PROJECT=""
+    for CANDIDATE in \
+        "${APPDEST}/easyprinter/docker-compose.yaml" \
+        "/var/apps/${APP_NAME}/easyprinter/docker-compose.yaml" \
+        /vol*/@appcenter/${APP_NAME}/easyprinter/docker-compose.yaml; do
+        if [ -f "$CANDIDATE" ]; then
+            FILE_PATH="$CANDIDATE"
+            return 0
+        fi
+    done
+    return 1
+}
+
+compose_run () {
+    resolve_compose_file || return 2
+
+    # fnOS may launch the package with an explicit Compose project name that is
+    # different from the directory name containing docker-compose.yaml. Reuse
+    # the running container's project label so Compose recognizes the existing
+    # easyprinter-fnos container as the same service and recreates it instead of
+    # failing with "container name is already in use".
+    PROJECT_ARGS=""
+    if [ -n "$COMPOSE_PROJECT" ]; then
+        PROJECT_ARGS="-p $COMPOSE_PROJECT"
+    fi
+
+    if docker compose version >/dev/null 2>&1; then
+        if [ -n "$COMPOSE_PROJECT" ]; then
+            docker compose -p "$COMPOSE_PROJECT" -f "$FILE_PATH" "$@"
+        else
+            docker compose -f "$FILE_PATH" "$@"
+        fi
+    elif command -v docker-compose >/dev/null 2>&1; then
+        if [ -n "$COMPOSE_PROJECT" ]; then
+            docker-compose -p "$COMPOSE_PROJECT" -f "$FILE_PATH" "$@"
+        else
+            docker-compose -f "$FILE_PATH" "$@"
+        fi
+    else
+        return 127
+    fi
+}
+
+resolve_docker_name () {
+    if docker inspect "$DOCKER_NAME" >/dev/null 2>&1; then
+        resolve_compose_project >/dev/null 2>&1 || true
+        return 0
+    fi
+    if resolve_compose_file; then
+        NAME=$(grep "container_name" "$FILE_PATH" 2>/dev/null | head -1 | awk -F ':' '{print $2}' | xargs | tr -d '"' | tr -d "'")
+        if [ -n "$NAME" ]; then
+            DOCKER_NAME="$NAME"
+            resolve_compose_project >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+is_docker_running () {
+    resolve_docker_name
+    docker inspect "$DOCKER_NAME" 2>/dev/null | grep -q '"Status": "running",'
+}
+
+json_result () {
+    STATUS="$1"
+    VERSION="$2"
+    MESSAGE="$3"
+    SAFE_MESSAGE=$(printf '%s' "$MESSAGE" | tr '\n\r' '  ' | sed 's/["\\]/_/g')
+    TMP="${RESULT_FILE}.tmp.$$"
+    printf '{"status":"%s","version":"%s","message":"%s","updated_at":%s}\n' \
+        "$STATUS" "$VERSION" "$SAFE_MESSAGE" "$(date +%s)" > "$TMP"
+    chmod 600 "$TMP" 2>/dev/null || true
+    mv -f "$TMP" "$RESULT_FILE"
+}
+
+write_heartbeat () {
+    daemon_owns_state || return 1
+    TMP="${HEARTBEAT_FILE}.tmp.$$"
+    printf '%s\n' "$(date +%s)" > "$TMP" 2>/dev/null || return 1
+    chmod 600 "$TMP" 2>/dev/null || true
+    if ! daemon_owns_state; then
+        rm -f "$TMP"
+        return 1
+    fi
+    mv -f "$TMP" "$HEARTBEAT_FILE" 2>/dev/null || return 1
+    return 0
+}
+
+read_update_request () {
+    REQ_VERSION=""
+    REQ_IMAGE=""
+    REQ_DIGEST=""
+    REQ_TIME=""
+    while IFS='=' read -r KEY VALUE; do
+        case "$KEY" in
+            VERSION) REQ_VERSION="$VALUE" ;;
+            IMAGE) REQ_IMAGE="$VALUE" ;;
+            DIGEST) REQ_DIGEST="$VALUE" ;;
+            REQUESTED_AT) REQ_TIME="$VALUE" ;;
+        esac
+    done < "$REQUEST_FILE"
+
+    printf '%s' "$REQ_VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){1,3}([._-][A-Za-z0-9.-]+)?$' || return 1
+    case "$REQ_IMAGE" in
+        ${OFFICIAL_IMAGE_PREFIX}*) ;;
+        *) return 1 ;;
+    esac
+    printf '%s' "$REQ_IMAGE" | grep -Eq '^[A-Za-z0-9._:/-]+$' || return 1
+    printf '%s' "$REQ_DIGEST" | grep -Eq '^sha256:[0-9a-f]{64}$' || return 1
+    printf '%s' "$REQ_TIME" | grep -Eq '^[0-9]{1,12}$' || return 1
+    return 0
+}
+
+write_updated_compose () {
+    SOURCE="$1"
+    DEST="$2"
+    IMAGE_REF="$3"
+    awk -v ref="$IMAGE_REF" '
+        BEGIN { image_done=0 }
+        !image_done && $0 ~ /^[[:space:]]*image:[[:space:]]*/ {
+            match($0, /^[[:space:]]*/); indent=substr($0,1,RLENGTH);
+            print indent "image: " ref; image_done=1; next
+        }
+        $0 ~ /^[[:space:]]*-[[:space:]]*EASYPRINTER_VERSION=/ {
+            # The version belongs to the immutable image, not Compose.  Drop
+            # this legacy override during upgrade so it cannot become stale.
+            next
+        }
+        { print }
+        END { if (!image_done) exit 42 }
+    ' "$SOURCE" > "$DEST"
+}
+
+wait_health () {
+    COUNT=0
+    while [ "$COUNT" -lt "$HEALTH_ATTEMPTS" ]; do
+        if curl -fsS --max-time 3 http://127.0.0.1:6310/api/health >/dev/null 2>&1; then
+            return 0
+        fi
+        COUNT=$((COUNT + 1))
+        sleep "$HEALTH_SLEEP_SECONDS"
+    done
+    return 1
+}
+
+cleanup_previous_image () {
+    OLD_ID="$1"
+    OLD_REF="$2"
+    NEW_ID="$3"
+
+    [ -n "$OLD_ID" ] || return 0
+    [ "$OLD_ID" != "$NEW_ID" ] || return 0
+    case "$OLD_REF" in
+        ${OFFICIAL_IMAGE_REPO}:*|${OFFICIAL_IMAGE_REPO}@sha256:*) ;;
+        *)
+            echo "[$(date '+%Y-%m-%d %H:%M:%S')] old image cleanup skipped: non-official ref=$OLD_REF id=$OLD_ID" >>"$LOG_FILE"
+            return 1
+            ;;
+    esac
+
+    REFS=$(docker image inspect "$OLD_ID" --format '{{range .RepoTags}}{{println .}}{{end}}{{range .RepoDigests}}{{println .}}{{end}}' 2>/dev/null || true)
+    for REF in $REFS; do
+        case "$REF" in
+            ${OFFICIAL_IMAGE_REPO}:*|${OFFICIAL_IMAGE_REPO}@sha256:*)
+                docker image rm "$REF" >>"$LOG_FILE" 2>&1 || true
+                ;;
+        esac
+    done
+
+    if ! docker image inspect "$OLD_ID" >/dev/null 2>&1; then
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] old EasyPrinter image removed id=$OLD_ID" >>"$LOG_FILE"
+        return 0
+    fi
+
+    REMAINING_REFS=$(docker image inspect "$OLD_ID" --format '{{range .RepoTags}}{{println .}}{{end}}{{range .RepoDigests}}{{println .}}{{end}}' 2>/dev/null || true)
+    if [ -n "$REMAINING_REFS" ]; then
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] old image retained because other references remain id=$OLD_ID refs=$(printf '%s' "$REMAINING_REFS" | tr '\n' ' ')" >>"$LOG_FILE"
+        return 1
+    fi
+
+    docker image rm "$OLD_ID" >>"$LOG_FILE" 2>&1 || true
+    if docker image inspect "$OLD_ID" >/dev/null 2>&1; then
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] old image retained because Docker still reports it in use id=$OLD_ID" >>"$LOG_FILE"
+        return 1
+    fi
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] old EasyPrinter image removed id=$OLD_ID" >>"$LOG_FILE"
+    return 0
+}
+
+container_id () {
+    docker container inspect "$1" --format '{{.Id}}' 2>/dev/null | tr -d '\r'
+}
+
+container_image_id () {
+    docker container inspect "$1" --format '{{.Image}}' 2>/dev/null | tr -d '\r'
+}
+
+container_image_ref () {
+    docker container inspect "$1" --format '{{.Config.Image}}' 2>/dev/null | tr -d '\r'
+}
+
+container_is_running () {
+    [ "$(docker container inspect "$1" --format '{{.State.Running}}' 2>/dev/null | tr -d '\r')" = "true" ]
+}
+
+detect_compose_ownership () {
+    COMPOSE_OWNED=0
+    COMPOSE_SERVICE=$(docker container inspect "$DOCKER_NAME" --format '{{index .Config.Labels "com.docker.compose.service"}}' 2>/dev/null | tr -d '\r')
+    CONTAINER_PROJECT=$(docker container inspect "$DOCKER_NAME" --format '{{index .Config.Labels "com.docker.compose.project"}}' 2>/dev/null | tr -d '\r')
+
+    if [ "$COMPOSE_SERVICE" != "easyprinter" ]; then
+        COMPOSE_PROJECT=""
+        return 0
+    fi
+    if ! printf '%s' "$CONTAINER_PROJECT" | grep -Eq '^[a-zA-Z0-9][a-zA-Z0-9_.-]*$'; then
+        COMPOSE_PROJECT=""
+        return 0
+    fi
+    COMPOSE_PROJECT="$CONTAINER_PROJECT"
+
+    COMPOSE_CONTAINER=$(compose_run ps -q easyprinter 2>/dev/null | head -1 | tr -d '\r')
+    if [ -z "$COMPOSE_CONTAINER" ]; then
+        COMPOSE_PROJECT=""
+        return 0
+    fi
+    COMPOSE_CONTAINER_ID=$(container_id "$COMPOSE_CONTAINER")
+    if [ -n "$COMPOSE_CONTAINER_ID" ] && [ "$COMPOSE_CONTAINER_ID" = "$OLD_CONTAINER_ID" ]; then
+        COMPOSE_OWNED=1
+        return 0
+    fi
+    COMPOSE_PROJECT=""
+}
+
+verify_new_container () {
+    NEW_CONTAINER_ID=$(container_id "$DOCKER_NAME")
+    [ -n "$NEW_CONTAINER_ID" ] || return 1
+    if [ -n "${ROLLBACK_CONTAINER_ID:-}" ] && [ "$NEW_CONTAINER_ID" = "$ROLLBACK_CONTAINER_ID" ]; then
+        return 1
+    fi
+    container_is_running "$DOCKER_NAME" || return 1
+    [ "$(container_image_ref "$DOCKER_NAME")" = "$IMAGE_REF" ] || return 1
+    [ "$(container_image_id "$DOCKER_NAME")" = "$EXPECTED_IMAGE_ID" ] || return 1
+    return 0
+}
+
+validate_new_container () {
+    verify_new_container || return 1
+    wait_health || return 1
+    verify_new_container
+}
+
+# Authoritatively restore the original (pre-upgrade) container to running +
+# healthy state after a failed stop/rename. Used by the non-Compose takeover
+# path. Returns 0 only when the container at $DOCKER_NAME is exactly
+# $OLD_CONTAINER_ID, running, and /api/health passes.
+restore_original_container_running () {
+    local CUR_ID
+    CUR_ID=$(container_id "$DOCKER_NAME")
+    if [ "$CUR_ID" != "$OLD_CONTAINER_ID" ]; then
+        return 1
+    fi
+    if ! container_is_running "$DOCKER_NAME"; then
+        docker start "$DOCKER_NAME" >>"$LOG_FILE" 2>&1 || return 1
+    fi
+    container_is_running "$DOCKER_NAME" || return 1
+    wait_health >/dev/null 2>&1 || return 1
+    return 0
+}
+
+rollback_compose () {
+    VERSION="$1"
+    REASON="$2"
+    ROLLBACK_FAILED=0
+
+    cp -f "$BACKUP" "$FILE_PATH" 2>>"$LOG_FILE" || ROLLBACK_FAILED=1
+    if [ "$ROLLBACK_FAILED" -eq 0 ]; then
+        compose_run up -d --no-deps --force-recreate easyprinter >>"$LOG_FILE" 2>&1 || ROLLBACK_FAILED=1
+    fi
+    if [ "$ROLLBACK_FAILED" -eq 0 ]; then
+        RESTORED_IMAGE_ID=$(container_image_id "$DOCKER_NAME")
+        container_is_running "$DOCKER_NAME" || ROLLBACK_FAILED=1
+        [ -n "$OLD_IMAGE_ID" ] && [ "$RESTORED_IMAGE_ID" = "$OLD_IMAGE_ID" ] || ROLLBACK_FAILED=1
+        wait_health >/dev/null 2>&1 || ROLLBACK_FAILED=1
+    fi
+
+    rm -f "$PROCESSING"
+    if [ "$ROLLBACK_FAILED" -eq 0 ]; then
+        json_result "rolled_back" "$VERSION" "$REASON"
+        return 0
+    fi
+    log_message "rollback failed: $REASON"
+    json_result "failed" "$VERSION" "rollback failed: $REASON"
+    return 1
+}
+
+rollback_takeover () {
+    VERSION="$1"
+    REASON="$2"
+    ROLLBACK_FAILED=0
+
+    cp -f "$BACKUP" "$FILE_PATH" 2>>"$LOG_FILE" || ROLLBACK_FAILED=1
+
+    CURRENT_ID=$(container_id "$DOCKER_NAME")
+    if [ -n "$CURRENT_ID" ] && [ "$CURRENT_ID" != "$OLD_CONTAINER_ID" ]; then
+        # Only remove a container we created during this upgrade transaction.
+        # If $DOCKER_NAME is occupied by an unknown container (neither the old
+        # one nor the one we created), never stop/rm/rename it.
+        if [ -n "${TAKEOVER_NEW_CONTAINER_ID:-}" ] && [ "$CURRENT_ID" = "$TAKEOVER_NEW_CONTAINER_ID" ]; then
+            if docker stop --time "$STOP_TIMEOUT_SECONDS" "$DOCKER_NAME" >>"$LOG_FILE" 2>&1 \
+                && docker rm "$DOCKER_NAME" >>"$LOG_FILE" 2>&1; then
+                CURRENT_ID=""
+            else
+                ROLLBACK_FAILED=1
+            fi
+        else
+            log_message "rollback refused: $DOCKER_NAME occupied by unknown container id=$CURRENT_ID (not old=$OLD_CONTAINER_ID and not takeover_new=${TAKEOVER_NEW_CONTAINER_ID:-unknown}); leaving it untouched"
+            ROLLBACK_FAILED=1
+        fi
+    fi
+
+    if [ "$ROLLBACK_FAILED" -eq 0 ]; then
+        CURRENT_ID=$(container_id "$DOCKER_NAME")
+        if [ "$CURRENT_ID" = "$OLD_CONTAINER_ID" ]; then
+            :
+        elif [ -z "$CURRENT_ID" ]; then
+            BACKUP_ID=$(container_id "$ROLLBACK_CONTAINER_NAME")
+            if [ "$BACKUP_ID" = "$OLD_CONTAINER_ID" ] \
+                && docker rename "$ROLLBACK_CONTAINER_NAME" "$DOCKER_NAME" >>"$LOG_FILE" 2>&1; then
+                :
+            else
+                ROLLBACK_FAILED=1
+            fi
+        else
+            ROLLBACK_FAILED=1
+        fi
+    fi
+
+    if [ "$ROLLBACK_FAILED" -eq 0 ]; then
+        docker start "$DOCKER_NAME" >>"$LOG_FILE" 2>&1 || ROLLBACK_FAILED=1
+    fi
+    if [ "$ROLLBACK_FAILED" -eq 0 ]; then
+        [ "$(container_id "$DOCKER_NAME")" = "$OLD_CONTAINER_ID" ] || ROLLBACK_FAILED=1
+        container_is_running "$DOCKER_NAME" || ROLLBACK_FAILED=1
+        wait_health >/dev/null 2>&1 || ROLLBACK_FAILED=1
+    fi
+
+    rm -f "$PROCESSING"
+    if [ "$ROLLBACK_FAILED" -eq 0 ]; then
+        json_result "rolled_back" "$VERSION" "$REASON"
+        return 0
+    fi
+    log_message "rollback failed: $REASON; backup=${ROLLBACK_CONTAINER_NAME:-unknown} preserved"
+    json_result "failed" "$VERSION" "rollback failed: $REASON; rollback container preserved"
+    return 1
+}
+
+new_rollback_container_name () {
+    BASE_NAME="${DOCKER_NAME}-rollback-$(date +%s)-$$"
+    SUFFIX=0
+    while [ "$SUFFIX" -lt 20 ]; do
+        if [ "$SUFFIX" -eq 0 ]; then
+            CANDIDATE_NAME="$BASE_NAME"
+        else
+            CANDIDATE_NAME="${BASE_NAME}-${SUFFIX}"
+        fi
+        if ! docker container inspect "$CANDIDATE_NAME" >/dev/null 2>&1; then
+            ROLLBACK_CONTAINER_NAME="$CANDIDATE_NAME"
+            return 0
+        fi
+        SUFFIX=$((SUFFIX + 1))
+    done
+    return 1
+}
+
+perform_docker_update () {
+    [ -f "$REQUEST_FILE" ] || return 0
+    if ! read_update_request; then
+        rm -f "$REQUEST_FILE"
+        json_result "rejected" "" "更新请求格式或镜像来源校验失败"
+        return 1
+    fi
+
+    resolve_docker_name
+    if docker exec "$DOCKER_NAME" sh -c 'lpstat -o 2>/dev/null | grep -q .' >/dev/null 2>&1; then
+        json_result "waiting" "$REQ_VERSION" "仍有 CUPS 打印任务，完成后自动执行 Docker 更新"
+        return 0
+    fi
+
+    if ! resolve_compose_file; then
+        json_result "failed" "$REQ_VERSION" "无法从 fnOS Docker 容器标签定位 docker-compose.yaml，原容器未修改"
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] docker update aborted: compose file not found from labels or fallbacks" >>"$LOG_FILE"
+        return 1
+    fi
+
+    OLD_CONTAINER_ID=$(container_id "$DOCKER_NAME")
+    OLD_IMAGE_ID=$(container_image_id "$DOCKER_NAME")
+    OLD_IMAGE_REF=$(container_image_ref "$DOCKER_NAME")
+    if [ -z "$OLD_CONTAINER_ID" ] || [ -z "$OLD_IMAGE_ID" ] || [ -z "$OLD_IMAGE_REF" ]; then
+        json_result "failed" "$REQ_VERSION" "无法读取当前 EasyPrinter 容器身份，原容器未修改"
+        return 1
+    fi
+    detect_compose_ownership
+    if [ "$COMPOSE_OWNED" -eq 0 ] && ! resolve_package_compose_file; then
+        json_result "failed" "$REQ_VERSION" "当前容器不属于 Compose，且无法定位 EasyPrinter 包内 Compose；原容器未修改"
+        log_message "docker update aborted: non-Compose container has no package-owned compose file"
+        return 1
+    fi
+    log_message "docker update using compose=$FILE_PATH project=${COMPOSE_PROJECT:-auto} compose_owned=$COMPOSE_OWNED container_id=$OLD_CONTAINER_ID old_image=${OLD_IMAGE_REF:-unknown} old_id=${OLD_IMAGE_ID:-unknown}"
+    PROCESSING="${REQUEST_FILE}.processing"
+    mv -f "$REQUEST_FILE" "$PROCESSING" || return 1
+    BACKUP="${UPDATE_DIR}/docker-compose.previous.yaml"
+    NEW_COMPOSE="${UPDATE_DIR}/docker-compose.next.yaml"
+    cp -f "$FILE_PATH" "$BACKUP" || {
+        mv -f "$PROCESSING" "$REQUEST_FILE"
+        json_result "failed" "$REQ_VERSION" "无法备份 docker-compose.yaml"
+        return 1
+    }
+
+    IMAGE_REF="${REQ_IMAGE}@${REQ_DIGEST}"
+    if ! write_updated_compose "$FILE_PATH" "$NEW_COMPOSE" "$IMAGE_REF"; then
+        mv -f "$PROCESSING" "$REQUEST_FILE"
+        json_result "failed" "$REQ_VERSION" "无法安全更新 Compose 的 image 字段"
+        return 1
+    fi
+
+    json_result "pulling" "$REQ_VERSION" "正在拉取新的 Docker 镜像"
+    if ! docker pull "$IMAGE_REF" >>"$LOG_FILE" 2>&1; then
+        rm -f "$PROCESSING" "$NEW_COMPOSE"
+        json_result "failed" "$REQ_VERSION" "Docker 镜像拉取失败，原容器未修改"
+        return 1
+    fi
+    EXPECTED_IMAGE_ID=$(docker image inspect "$IMAGE_REF" --format '{{.Id}}' 2>/dev/null | tr -d '\r')
+    if [ -z "$EXPECTED_IMAGE_ID" ]; then
+        rm -f "$PROCESSING" "$NEW_COMPOSE"
+        json_result "failed" "$REQ_VERSION" "无法确认已拉取镜像的 immutable identity，原容器未修改"
+        return 1
+    fi
+
+    cp -f "$NEW_COMPOSE" "$FILE_PATH" || {
+        cp -f "$BACKUP" "$FILE_PATH" 2>>"$LOG_FILE" || true
+        rm -f "$PROCESSING" "$NEW_COMPOSE"
+        json_result "failed" "$REQ_VERSION" "无法写入新的 docker-compose.yaml，已尝试恢复原 Compose"
+        return 1
+    }
+    rm -f "$NEW_COMPOSE"
+
+    ROLLBACK_CONTAINER_ID=""
+    TAKEOVER_NEW_CONTAINER_ID=""
+    SKIP_OLD_IMAGE_CLEANUP=0
+    if [ "$COMPOSE_OWNED" -eq 1 ]; then
+        json_result "restarting" "$REQ_VERSION" "镜像已校验，正在通过原 Compose 重建 EasyPrinter 容器"
+        if ! compose_run up -d --no-deps --force-recreate easyprinter >>"$LOG_FILE" 2>&1; then
+            rollback_compose "$REQ_VERSION" "新容器启动失败，已恢复上一版 Compose"
+            return 1
+        fi
+        if ! validate_new_container; then
+            rollback_compose "$REQ_VERSION" "新容器身份、镜像或健康检查失败，已恢复上一版 Compose"
+            return 1
+        fi
+    else
+        if ! new_rollback_container_name; then
+            cp -f "$BACKUP" "$FILE_PATH" 2>>"$LOG_FILE" || true
+            rm -f "$PROCESSING"
+            json_result "failed" "$REQ_VERSION" "无法分配唯一 rollback 容器名，原容器未修改"
+            return 1
+        fi
+        log_message "non-Compose takeover prepared current=$DOCKER_NAME backup=$ROLLBACK_CONTAINER_NAME"
+        json_result "restarting" "$REQ_VERSION" "镜像已校验，正在保留原容器并由 Compose 接管"
+        if ! docker stop --time "$STOP_TIMEOUT_SECONDS" "$DOCKER_NAME" >>"$LOG_FILE" 2>&1; then
+            cp -f "$BACKUP" "$FILE_PATH" 2>>"$LOG_FILE" || true
+            rm -f "$PROCESSING"
+            if restore_original_container_running; then
+                json_result "failed" "$REQ_VERSION" "停止原容器失败，已恢复原容器运行，未执行 rename 或 Compose 接管"
+            else
+                json_result "failed" "$REQ_VERSION" "rollback failed: 停止原容器失败且无法权威恢复原容器运行与健康"
+            fi
+            return 1
+        fi
+        if ! docker rename "$DOCKER_NAME" "$ROLLBACK_CONTAINER_NAME" >>"$LOG_FILE" 2>&1; then
+            cp -f "$BACKUP" "$FILE_PATH" 2>>"$LOG_FILE" || true
+            rm -f "$PROCESSING"
+            if restore_original_container_running; then
+                json_result "failed" "$REQ_VERSION" "保留原容器时 rename 失败，已恢复原容器运行，未执行 Compose 接管"
+            else
+                json_result "failed" "$REQ_VERSION" "rollback failed: rename 失败且无法权威恢复原容器运行与健康"
+            fi
+            return 1
+        fi
+        ROLLBACK_CONTAINER_ID=$(container_id "$ROLLBACK_CONTAINER_NAME")
+        if [ "$ROLLBACK_CONTAINER_ID" != "$OLD_CONTAINER_ID" ]; then
+            rollback_takeover "$REQ_VERSION" "rollback 容器身份校验失败"
+            return 1
+        fi
+        if ! compose_run up -d --no-deps --force-recreate easyprinter >>"$LOG_FILE" 2>&1; then
+            TAKEOVER_NEW_CONTAINER_ID=$(container_id "$DOCKER_NAME")
+            rollback_takeover "$REQ_VERSION" "新容器启动失败，已恢复升级前真实容器"
+            return 1
+        fi
+        TAKEOVER_NEW_CONTAINER_ID=$(container_id "$DOCKER_NAME")
+        if ! validate_new_container; then
+            rollback_takeover "$REQ_VERSION" "新容器身份、镜像或健康检查失败，已恢复升级前真实容器"
+            return 1
+        fi
+        if ! docker rm "$ROLLBACK_CONTAINER_NAME" >>"$LOG_FILE" 2>&1; then
+            log_message "new container healthy but stopped rollback container could not be removed name=$ROLLBACK_CONTAINER_NAME"
+            BACKUP_CLEANUP_MESSAGE="旧 rollback 容器仍保留，需稍后清理"
+            SKIP_OLD_IMAGE_CLEANUP=1
+        else
+            BACKUP_CLEANUP_MESSAGE="旧 rollback 容器已删除"
+        fi
+    fi
+
+    NEW_IMAGE_ID=$(container_image_id "$DOCKER_NAME")
+    CLEANUP_MESSAGE="旧 Docker 镜像已清理"
+    json_result "cleaning" "$REQ_VERSION" "新版本身份与健康检查通过，正在清理旧 Docker 镜像"
+    if [ "$SKIP_OLD_IMAGE_CLEANUP" -eq 1 ]; then
+        CLEANUP_MESSAGE="rollback 容器仍存在，已跳过旧镜像清理"
+    elif [ -z "$OLD_IMAGE_ID" ] || [ "$OLD_IMAGE_ID" = "$NEW_IMAGE_ID" ]; then
+        CLEANUP_MESSAGE="未产生重复旧 Docker 镜像"
+    elif ! cleanup_previous_image "$OLD_IMAGE_ID" "$OLD_IMAGE_REF" "$NEW_IMAGE_ID"; then
+        CLEANUP_MESSAGE="旧镜像仍被其他引用占用，未强制删除"
+    fi
+    rm -f "$PROCESSING"
+    if [ "$COMPOSE_OWNED" -eq 1 ]; then
+        BACKUP_CLEANUP_MESSAGE="沿用原 Compose 管理路径"
+    fi
+    json_result "success" "$REQ_VERSION" "Docker 更新完成，容器身份与健康检查通过；${BACKUP_CLEANUP_MESSAGE}；${CLEANUP_MESSAGE}；用户数据与设备身份保留在 /data"
+    return 0
+}
+
+pid_matches_update_daemon () {
+    CHECK_PID="$1"
+    CHECK_APPDEST="$2"
+    printf '%s' "$CHECK_PID" | grep -Eq '^[1-9][0-9]*$' || return 1
+    [ "$CHECK_PID" != "$$" ] || return 1
+    CMDLINE_FILE="${PROC_ROOT%/}/${CHECK_PID}/cmdline"
+    [ -r "$CMDLINE_FILE" ] || return 1
+
+    CMD_ARGS=()
+    while IFS= read -r -d '' ARG; do
+        CMD_ARGS+=("$ARG")
+    done < "$CMDLINE_FILE"
+    [ "${#CMD_ARGS[@]}" -ge 4 ] || return 1
+
+    # The lifecycle script may be installed under /var/apps while APPDEST is
+    # the fnOS runtime target under /vol*/@appcenter.  Do not derive one
+    # identity from the other: a current daemon must have been started by this
+    # exact on-disk script, and must carry the exact APPDEST it was asked to
+    # monitor.
+    EXPECTED_SCRIPT="$SCRIPT_PATH"
+    INDEX=1
+    while [ "$INDEX" -lt "${#CMD_ARGS[@]}" ]; do
+        if [ "${CMD_ARGS[$INDEX]}" = "__update_daemon" ]; then
+            SCRIPT_INDEX=$((INDEX - 1))
+            APPDEST_INDEX=$((INDEX + 1))
+            [ "$SCRIPT_INDEX" -ge 0 ] || return 1
+            [ "$APPDEST_INDEX" -lt "${#CMD_ARGS[@]}" ] || return 1
+            [ "${CMD_ARGS[$SCRIPT_INDEX]}" = "$EXPECTED_SCRIPT" ] || return 1
+            [ "${CMD_ARGS[$APPDEST_INDEX]}" = "$CHECK_APPDEST" ] || return 1
+            case "${CMD_ARGS[0]}" in
+                bash|*/bash) return 0 ;;
+                *) return 1 ;;
+            esac
+        fi
+        INDEX=$((INDEX + 1))
+    done
+    return 1
+}
+
+resolve_easyprinter_package_target () {
+    CHECK_APPDEST="$1"
+    RESOLVED_TARGET=""
+
+    # A runtime target is already canonical, but only for this application and
+    # an exact fnOS volume path.
+    case "$CHECK_APPDEST" in
+        /vol[0-9]*/@appcenter/easyprinter)
+            if printf '%s' "$CHECK_APPDEST" | grep -Eq '^/vol[0-9]+/@appcenter/easyprinter$'; then
+                printf '%s\n' "$CHECK_APPDEST"
+                return 0
+            fi
+            return 1
+            ;;
+    esac
+
+    # fnOS can invoke cmd/main from an installed wrapper under /var/apps while
+    # its runtime package target lives on /vol*.  Accept only this script's own
+    # wrapper directory, and only when its target symlink resolves to the
+    # canonical EasyPrinter runtime target.  Never infer a volume from a name.
+    CURRENT_WRAPPER="${SCRIPT_PATH%/cmd/main}"
+    [ "$CURRENT_WRAPPER" != "$SCRIPT_PATH" ] || return 1
+    [ "$CHECK_APPDEST" = "$CURRENT_WRAPPER" ] || return 1
+    RESOLVED_TARGET=$(readlink -f "${CURRENT_WRAPPER}/target" 2>/dev/null) || return 1
+    printf '%s' "$RESOLVED_TARGET" | grep -Eq '^/vol[0-9]+/@appcenter/easyprinter$' || return 1
+    printf '%s\n' "$RESOLVED_TARGET"
+}
+
+pid_matches_legacy_update_daemon () {
+    CHECK_PID="$1"
+    CHECK_APPDEST="$2"
+    printf '%s' "$CHECK_PID" | grep -Eq '^[1-9][0-9]*$' || return 1
+    [ "$CHECK_PID" != "$$" ] || return 1
+    CMDLINE_FILE="${PROC_ROOT%/}/${CHECK_PID}/cmdline"
+    [ -r "$CMDLINE_FILE" ] || return 1
+
+    CMD_ARGS=()
+    while IFS= read -r -d '' ARG; do
+        CMD_ARGS+=("$ARG")
+    done < "$CMDLINE_FILE"
+    [ "${#CMD_ARGS[@]}" -ge 4 ] || return 1
+
+    CURRENT_SCRIPT="$SCRIPT_PATH"
+
+    INDEX=1
+    while [ "$INDEX" -lt "${#CMD_ARGS[@]}" ]; do
+        if [ "${CMD_ARGS[$INDEX]}" = "__update_daemon" ]; then
+            SCRIPT_INDEX=$((INDEX - 1))
+            APPDEST_INDEX=$((INDEX + 1))
+            [ "$SCRIPT_INDEX" -ge 0 ] || return 1
+            [ "$APPDEST_INDEX" -lt "${#CMD_ARGS[@]}" ] || return 1
+            case "${CMD_ARGS[0]}" in
+                bash|*/bash) ;;
+                *) return 1 ;;
+            esac
+
+            LEGACY_SCRIPT=${CMD_ARGS[$SCRIPT_INDEX]}
+            if [ "$LEGACY_SCRIPT" = "$CURRENT_SCRIPT" ]; then
+                [ "${CMD_ARGS[$APPDEST_INDEX]}" = "$CHECK_APPDEST" ] || return 1
+                return 0
+            fi
+
+            # A staging script is an old pre-flock daemon.  It may already be
+            # unlinked, so validate its argv path rather than requiring the
+            # file to still exist.  Its volume and argv APPDEST must agree with
+            # the strictly resolved package target.
+            RESOLVED_TARGET=$(resolve_easyprinter_package_target "$CHECK_APPDEST") || return 1
+            LEGACY_VOLUME=${RESOLVED_TARGET%/@appcenter/easyprinter}
+            [ "${CMD_ARGS[$APPDEST_INDEX]}" = "$RESOLVED_TARGET" ] || return 1
+            printf '%s' "$LEGACY_SCRIPT" | grep -Eq \
+                "^${LEGACY_VOLUME}/appcenter-downloads/easyprinter-[A-Za-z0-9][A-Za-z0-9._+-]*-tpk/cmd/main$"
+            return $?
+        fi
+        INDEX=$((INDEX + 1))
+    done
+    return 1
+}
+
+pid_is_plausible_easyprinter_update_daemon () {
+    CHECK_PID="$1"
+    printf '%s' "$CHECK_PID" | grep -Eq '^[1-9][0-9]*$' || return 1
+    [ "$CHECK_PID" != "$$" ] || return 1
+    CMDLINE_FILE="${PROC_ROOT%/}/${CHECK_PID}/cmdline"
+    [ -r "$CMDLINE_FILE" ] || return 1
+
+    CMD_ARGS=()
+    while IFS= read -r -d '' ARG; do
+        CMD_ARGS+=("$ARG")
+    done < "$CMDLINE_FILE"
+    [ "${#CMD_ARGS[@]}" -ge 4 ] || return 1
+
+    case "${CMD_ARGS[0]}" in
+        bash|*/bash) ;;
+        *) return 1 ;;
+    esac
+
+    INDEX=1
+    while [ "$INDEX" -lt "${#CMD_ARGS[@]}" ]; do
+        if [ "${CMD_ARGS[$INDEX]}" = "__update_daemon" ]; then
+            SCRIPT_INDEX=$((INDEX - 1))
+            APPDEST_INDEX=$((INDEX + 1))
+            [ "$SCRIPT_INDEX" -ge 0 ] || return 1
+            [ "$APPDEST_INDEX" -lt "${#CMD_ARGS[@]}" ] || return 1
+
+            CANDIDATE_SCRIPT=${CMD_ARGS[$SCRIPT_INDEX]}
+            CANDIDATE_APPDEST=${CMD_ARGS[$APPDEST_INDEX]}
+
+            if [ "$CANDIDATE_SCRIPT" != "$SCRIPT_PATH" ]; then
+                printf '%s' "$CANDIDATE_SCRIPT" | grep -Eq \
+                    '^/vol[0-9]+/appcenter-downloads/easyprinter-[A-Za-z0-9][A-Za-z0-9._+-]*-tpk/cmd/main$' \
+                    || return 1
+            fi
+
+            # Script identity is the decisive candidate boundary.  Any
+            # process executing the current EasyPrinter main or an exact fnOS
+            # EasyPrinter staging main with __update_daemon watches the same
+            # persistent EasyPrinter update directory, regardless of whether
+            # its APPDEST is correct, malformed, stale, or points elsewhere.
+            # A bad APPDEST therefore makes the process ambiguous, not
+            # unrelated: never kill it speculatively, but also never start a
+            # second updater beside it.
+            return 0
+        fi
+        INDEX=$((INDEX + 1))
+    done
+    return 1
+}
+
+process_state () {
+    awk '/^State:/{print $2; exit}' "/proc/$1/status" 2>/dev/null
+}
+
+wait_process_stopped () {
+    CHECK_PID="$1"
+    COUNT=0
+    while [ "$COUNT" -lt 20 ]; do
+        STATE=$(process_state "$CHECK_PID")
+        if [ "$STATE" = "T" ] || [ "$STATE" = "t" ]; then
+            return 0
+        fi
+        [ -e "/proc/$CHECK_PID/status" ] || return 1
+        COUNT=$((COUNT + 1))
+        sleep 0.05
+    done
+    return 1
+}
+
+wait_process_dead () {
+    CHECK_PID="$1"
+    COUNT=0
+    while [ "$COUNT" -lt 20 ]; do
+        if [ ! -e "/proc/$CHECK_PID/status" ]; then
+            return 0
+        fi
+        STATE=$(process_state "$CHECK_PID")
+        [ "$STATE" = "Z" ] && return 0
+        COUNT=$((COUNT + 1))
+        sleep 0.05
+    done
+    return 1
+}
+
+freeze_and_remove_legacy_daemon () {
+    LEGACY_PID="$1"
+
+    pid_matches_legacy_update_daemon "$LEGACY_PID" "$APPDEST" || return 1
+    STATE=$(process_state "$LEGACY_PID")
+    if [ -z "$STATE" ] || [ "$STATE" = "Z" ]; then
+        log_message "legacy host updater pid=$LEGACY_PID is already gone/zombie; skipping stale proc entry"
+        return 0
+    fi
+    log_message "legacy host updater confirmed pid=$LEGACY_PID appdest=$APPDEST; freezing before transaction check"
+    kill -STOP "$LEGACY_PID" 2>/dev/null || return 1
+    if ! wait_process_stopped "$LEGACY_PID"; then
+        kill -CONT "$LEGACY_PID" 2>/dev/null || true
+        log_message "legacy host updater could not be confirmed stopped pid=$LEGACY_PID"
+        return 1
+    fi
+
+    # Revalidate identity after the process is frozen to close PID-reuse races.
+    if ! pid_matches_legacy_update_daemon "$LEGACY_PID" "$APPDEST"; then
+        kill -CONT "$LEGACY_PID" 2>/dev/null || true
+        log_message "legacy host updater identity changed after freeze pid=$LEGACY_PID; leaving process running"
+        return 1
+    fi
+
+    # Once stopped, a pre-flock daemon cannot enter a new transaction. This
+    # second processing check therefore closes the check->SIGKILL TOCTOU.
+    if [ -f "${REQUEST_FILE}.processing" ]; then
+        kill -CONT "$LEGACY_PID" 2>/dev/null || true
+        log_message "processing marker appeared while legacy pid=$LEGACY_PID was being frozen; resumed legacy and failing closed"
+        return 2
+    fi
+
+    if ! kill -KILL "$LEGACY_PID" 2>/dev/null; then
+        kill -CONT "$LEGACY_PID" 2>/dev/null || true
+        log_message "legacy host updater kill failed pid=$LEGACY_PID; resumed if possible"
+        return 1
+    fi
+    if ! wait_process_dead "$LEGACY_PID"; then
+        kill -CONT "$LEGACY_PID" 2>/dev/null || true
+        log_message "legacy host updater did not reach dead/zombie state pid=$LEGACY_PID"
+        return 1
+    fi
+    log_message "legacy host updater killed pid=$LEGACY_PID after frozen transaction check"
+    return 0
+}
+
+cleanup_legacy_update_daemons () {
+    if [ -f "${REQUEST_FILE}.processing" ]; then
+        log_message "processing file exists; legacy cleanup skipped to avoid mid-transaction kill"
+        return 2
+    fi
+    for PROC_DIR in "${PROC_ROOT%/}"/[0-9]*; do
+        [ -d "$PROC_DIR" ] || continue
+        LEGACY_PID=${PROC_DIR##*/}
+        [ "$LEGACY_PID" != "$$" ] || continue
+        if pid_matches_legacy_update_daemon "$LEGACY_PID" "$APPDEST"; then
+            freeze_and_remove_legacy_daemon "$LEGACY_PID"
+            LEGACY_RC=$?
+            if [ "$LEGACY_RC" -ne 0 ]; then
+                return "$LEGACY_RC"
+            fi
+        elif pid_is_plausible_easyprinter_update_daemon "$LEGACY_PID"; then
+            # This process looks like an EasyPrinter updater, but the strict
+            # script/target/APPDEST identity could not be established. Never
+            # kill it speculatively, and never become a second updater beside
+            # it: both generations watch the same persistent request directory.
+            log_message "ambiguous EasyPrinter host updater candidate pid=$LEGACY_PID; refusing parallel ownership and failing closed"
+            return 3
+        fi
+    done
+    return 0
+}
+
+daemon_owns_state () {
+    [ "$(cat "$PID_FILE" 2>/dev/null)" = "$$" ]
+}
+
+cleanup_daemon_state () {
+    if daemon_owns_state; then
+        rm -f "$PID_FILE" "$HEARTBEAT_FILE"
+    fi
+}
+
+lock_is_held () {
+    if ! exec 8>"$LOCK_FILE"; then
+        return 1
+    fi
+    if flock -n 8; then
+        flock -u 8 >/dev/null 2>&1 || true
+        exec 8>&-
+        return 1
+    fi
+    exec 8>&-
+    return 0
+}
+
+active_daemon_matches_generation () {
+    EXPECTED_GENERATION="$1"
+    [ -n "$EXPECTED_GENERATION" ] || return 1
+    HOLDER_PID=$(cat "$PID_FILE" 2>/dev/null || true)
+    HOLDER_GEN=$(cat "$GENERATION_FILE" 2>/dev/null || true)
+    [ "$HOLDER_GEN" = "$EXPECTED_GENERATION" ] || return 1
+    printf '%s' "$HOLDER_PID" | grep -Eq '^[1-9][0-9]*$' || return 1
+    kill -0 "$HOLDER_PID" 2>/dev/null || return 1
+    pid_matches_update_daemon "$HOLDER_PID" "$APPDEST" || return 1
+    lock_is_held || return 1
+    return 0
+}
+
+claim_update_daemon () {
+    if ! command -v flock >/dev/null 2>&1; then
+        log_message "host updater cannot start: flock is unavailable; failing closed"
+        return 1
+    fi
+    if ! exec 9>"$LOCK_FILE"; then
+        log_message "host updater cannot open singleton lock=$LOCK_FILE; failing closed"
+        return 1
+    fi
+
+    if [ -n "${DAEMON_GENERATION:-}" ]; then
+        CURRENT_GENERATION="$DAEMON_GENERATION"
+    else
+        CURRENT_GENERATION=$(compute_generation) || {
+            log_message "host updater cannot compute script generation; failing closed"
+            return 1
+        }
+    fi
+    GOT_LOCK=0
+
+    if flock -n 9; then
+        GOT_LOCK=1
+    else
+        HOLDER_PID=$(cat "$PID_FILE" 2>/dev/null || true)
+        HOLDER_GEN=$(cat "$GENERATION_FILE" 2>/dev/null || true)
+        if [ -z "$HOLDER_PID" ] || ! pid_matches_update_daemon "$HOLDER_PID" "$APPDEST"; then
+            log_message "host updater lock held by unknown process pid=${HOLDER_PID:-unknown}; exiting without taking over"
+            return 1
+        fi
+        if [ "$HOLDER_GEN" = "$CURRENT_GENERATION" ]; then
+            log_message "host updater lock held by same-generation daemon pid=$HOLDER_PID; duplicate exits"
+            return 1
+        fi
+
+        HANDOFF_TIMEOUT="${EASYPRINTER_HANDOFF_TIMEOUT:-300}"
+        case "$HANDOFF_TIMEOUT" in
+            ''|*[!0-9]*) HANDOFF_TIMEOUT=300 ;;
+        esac
+        log_message "host updater waiting for old-generation holder to self-exit holder_pid=$HOLDER_PID holder_gen=${HOLDER_GEN:-unknown} current_gen=$CURRENT_GENERATION timeout=${HANDOFF_TIMEOUT}s"
+
+        HANDOFF_RETRY=0
+        while [ "$HANDOFF_RETRY" -lt "$HANDOFF_TIMEOUT" ]; do
+            if flock -n 9; then
+                GOT_LOCK=1
+                break
+            fi
+            HOLDER_PID=$(cat "$PID_FILE" 2>/dev/null || true)
+            HOLDER_GEN=$(cat "$GENERATION_FILE" 2>/dev/null || true)
+            if [ "$HOLDER_GEN" = "$CURRENT_GENERATION" ]; then
+                log_message "host updater lock now held by same-generation daemon pid=$HOLDER_PID; duplicate exits"
+                return 1
+            fi
+            sleep 1
+            HANDOFF_RETRY=$((HANDOFF_RETRY + 1))
+        done
+        if [ "$GOT_LOCK" -ne 1 ]; then
+            log_message "host updater generation handoff timed out after ${HANDOFF_TIMEOUT}s; old holder pid=${HOLDER_PID:-unknown} did not self-exit; failing closed without killing holder"
+            return 1
+        fi
+        log_message "host updater generation handoff completed; acquired lock after old holder self-exited"
+    fi
+
+    # A pre-flock legacy daemon may already own an in-flight transaction even
+    # though this new daemon acquired the new lock. Never become active while
+    # a processing marker exists.
+    if [ -f "${REQUEST_FILE}.processing" ]; then
+        log_message "processing file exists after lock acquisition; daemon startup fails closed"
+        return 1
+    fi
+
+    cleanup_legacy_update_daemons
+    LEGACY_RC=$?
+    if [ "$LEGACY_RC" -ne 0 ]; then
+        if [ "$LEGACY_RC" -eq 2 ]; then
+            log_message "legacy cleanup aborted because processing marker appeared; daemon startup fails closed"
+        elif [ "$LEGACY_RC" -eq 3 ]; then
+            log_message "ambiguous legacy updater candidate exists; daemon startup fails closed"
+        else
+            log_message "legacy cleanup failed; aborting daemon startup"
+        fi
+        return 1
+    fi
+
+    # Recheck after legacy cleanup: another pre-flock updater could have begun
+    # a transaction while a different legacy PID was being examined.
+    if [ -f "${REQUEST_FILE}.processing" ]; then
+        log_message "processing file exists after legacy cleanup; daemon startup fails closed"
+        return 1
+    fi
+
+    echo $$ > "$PID_FILE" || return 1
+    chmod 600 "$PID_FILE" 2>/dev/null || true
+    printf '%s\n' "$CURRENT_GENERATION" > "$GENERATION_FILE" || return 1
+    chmod 600 "$GENERATION_FILE" 2>/dev/null || true
+    return 0
+}
+
+update_daemon () {
+    if [ -n "$1" ]; then
+        APPDEST="$1"
+    fi
+    if ! command -v flock >/dev/null 2>&1; then
+        log_message "host updater cannot start: flock is unavailable; failing closed"
+        return 0
+    fi
+    DAEMON_GENERATION=$(compute_generation) || {
+        log_message "host updater cannot compute script generation; daemon exits fail-closed"
+        return 0
+    }
+    claim_update_daemon || return 0
+    STOP_REQUESTED=0
+    trap 'cleanup_daemon_state' EXIT
+    trap 'STOP_REQUESTED=1' INT TERM
+    write_heartbeat || true
+    if resolve_compose_file; then
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] host updater started pid=$$ appdest=$APPDEST compose=$FILE_PATH project=${COMPOSE_PROJECT:-auto} gen=$DAEMON_GENERATION" >>"$LOG_FILE"
+    else
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] host updater started pid=$$ appdest=$APPDEST compose=pending project=unknown gen=$DAEMON_GENERATION" >>"$LOG_FILE"
+    fi
+    DAEMON_LOOPS=0
+    while true; do
+        if [ "$STOP_REQUESTED" -eq 1 ]; then
+            log_message "host updater stop requested; exiting at safe point"
+            return 0
+        fi
+        if ! generation_matches_current; then
+            NEXT_GENERATION=$(compute_generation 2>/dev/null || printf '%s' unavailable)
+            log_message "host updater disk generation changed/unavailable (${DAEMON_GENERATION} -> ${NEXT_GENERATION}); exiting at safe point for handoff"
+            return 0
+        fi
+        write_heartbeat || true
+        if [ "$STOP_REQUESTED" -eq 1 ]; then
+            log_message "host updater stop requested; exiting before starting a new transaction"
+            return 0
+        fi
+        if [ -f "$REQUEST_FILE" ]; then
+            perform_docker_update || true
+        fi
+        if [ "$STOP_REQUESTED" -eq 1 ]; then
+            log_message "host updater stop requested during transaction; exiting after transaction completed"
+            return 0
+        fi
+        if ! generation_matches_current; then
+            NEXT_GENERATION=$(compute_generation 2>/dev/null || printf '%s' unavailable)
+            log_message "host updater disk generation changed/unavailable after transaction (${DAEMON_GENERATION} -> ${NEXT_GENERATION}); exiting for handoff"
+            return 0
+        fi
+        DAEMON_LOOPS=$((DAEMON_LOOPS + 1))
+        if [ "${EASYPRINTER_DAEMON_MAX_LOOPS:-0}" -gt 0 ] \
+            && [ "$DAEMON_LOOPS" -ge "$EASYPRINTER_DAEMON_MAX_LOOPS" ]; then
+            return 0
+        fi
+        sleep "$DAEMON_SLEEP_SECONDS"
+    done
+}
+
+start_update_daemon () {
+    DAEMON_APPDEST="$APPDEST"
+    [ -n "$DAEMON_APPDEST" ] || DAEMON_APPDEST="$DEFAULT_APPDEST"
+
+    CURRENT_GENERATION=$(compute_generation) || {
+        log_message "host updater start failed: cannot compute current script generation"
+        return 1
+    }
+
+    # An already-active daemon of this exact generation is a valid successful
+    # start; do not spawn another duplicate.
+    if active_daemon_matches_generation "$CURRENT_GENERATION"; then
+        return 0
+    fi
+
+    nohup /bin/bash "$SCRIPT_PATH" __update_daemon "$DAEMON_APPDEST" >>"$LOG_FILE" 2>&1 &
+    NEW_PID=$!
+
+    HANDOFF_TIMEOUT="${EASYPRINTER_HANDOFF_TIMEOUT:-300}"
+    case "$HANDOFF_TIMEOUT" in
+        ''|*[!0-9]*) HANDOFF_TIMEOUT=300 ;;
+    esac
+    START_WAIT_TIMEOUT="${EASYPRINTER_START_WAIT_TIMEOUT:-$((HANDOFF_TIMEOUT + 5))}"
+    case "$START_WAIT_TIMEOUT" in
+        ''|*[!0-9]*) START_WAIT_TIMEOUT=$((HANDOFF_TIMEOUT + 5)) ;;
+    esac
+
+    POLL=0
+    MAX_POLLS=$((START_WAIT_TIMEOUT * 2))
+    while [ "$POLL" -lt "$MAX_POLLS" ]; do
+        sleep 0.5
+        if active_daemon_matches_generation "$CURRENT_GENERATION"; then
+            return 0
+        fi
+        if ! kill -0 "$NEW_PID" 2>/dev/null; then
+            log_message "host updater start failed: child exited before current-generation ownership was established new_pid=$NEW_PID"
+            return 1
+        fi
+        POLL=$((POLL + 1))
+    done
+
+    if active_daemon_matches_generation "$CURRENT_GENERATION"; then
+        return 0
+    fi
+    log_message "host updater start timed out without current-generation lock ownership; new_pid=$NEW_PID generation=$CURRENT_GENERATION"
+    return 1
+}
+
+stop_update_daemon () {
+    # A successful stop must mean the daemon has actually exited and released
+    # the singleton flock. TERM is only a stop request: the daemon trap records
+    # it and exits at a transaction-safe point instead of aborting mid-update.
+    if [ ! -f "$PID_FILE" ]; then
+        if lock_is_held; then
+            log_message "host updater stop refused: singleton lock is held but PID state is missing"
+            return 1
+        fi
+        rm -f "$HEARTBEAT_FILE"
+        return 0
+    fi
+
+    PID=$(cat "$PID_FILE" 2>/dev/null || true)
+    if ! printf '%s' "$PID" | grep -Eq '^[1-9][0-9]*$'; then
+        if lock_is_held; then
+            log_message "host updater stop refused: invalid PID state while singleton lock is held pid=${PID:-invalid}"
+            return 1
+        fi
+        rm -f "$PID_FILE" "$HEARTBEAT_FILE"
+        return 0
+    fi
+
+    if ! kill -0 "$PID" 2>/dev/null; then
+        if lock_is_held; then
+            log_message "host updater stop refused: stale PID=$PID but singleton lock is still held"
+            return 1
+        fi
+        if [ "$(cat "$PID_FILE" 2>/dev/null)" = "$PID" ]; then
+            rm -f "$PID_FILE" "$HEARTBEAT_FILE"
+        fi
+        return 0
+    fi
+
+    if ! pid_matches_update_daemon "$PID" "$APPDEST"; then
+        if lock_is_held; then
+            log_message "host updater stop refused: PID=$PID is not the recorded updater but singleton lock is held"
+            return 1
+        fi
+        if [ "$(cat "$PID_FILE" 2>/dev/null)" = "$PID" ]; then
+            rm -f "$PID_FILE" "$HEARTBEAT_FILE"
+        fi
+        log_message "host updater stop cleaned stale PID state without signaling unrelated live process pid=$PID"
+        return 0
+    fi
+
+    log_message "host updater stop requested pid=$PID; waiting for transaction-safe exit"
+    if ! kill -TERM "$PID" 2>/dev/null; then
+        if ! kill -0 "$PID" 2>/dev/null && ! lock_is_held; then
+            if [ "$(cat "$PID_FILE" 2>/dev/null)" = "$PID" ]; then
+                rm -f "$PID_FILE" "$HEARTBEAT_FILE"
+            fi
+            return 0
+        fi
+        log_message "host updater stop failed to signal pid=$PID"
+        return 1
+    fi
+
+    DAEMON_STOP_TIMEOUT="${EASYPRINTER_DAEMON_STOP_TIMEOUT:-300}"
+    case "$DAEMON_STOP_TIMEOUT" in
+        ''|*[!0-9]*) DAEMON_STOP_TIMEOUT=300 ;;
+    esac
+    STOP_POLL=0
+    MAX_STOP_POLLS=$((DAEMON_STOP_TIMEOUT * 10))
+
+    while [ "$STOP_POLL" -lt "$MAX_STOP_POLLS" ]; do
+        STATE=$(process_state "$PID")
+        if ! kill -0 "$PID" 2>/dev/null || [ "$STATE" = "Z" ]; then
+            if ! lock_is_held; then
+                if [ "$(cat "$PID_FILE" 2>/dev/null)" = "$PID" ]; then
+                    rm -f "$PID_FILE" "$HEARTBEAT_FILE"
+                fi
+                log_message "host updater stopped cleanly pid=$PID; singleton lock released"
+                return 0
+            fi
+        elif ! pid_matches_update_daemon "$PID" "$APPDEST"; then
+            log_message "host updater stop aborted: PID=$PID identity changed before lock release"
+            return 1
+        fi
+        STOP_POLL=$((STOP_POLL + 1))
+        sleep 0.1
+    done
+
+    log_message "host updater stop timed out after ${DAEMON_STOP_TIMEOUT}s; leaving owner state intact and not forcing transaction termination pid=$PID"
+    return 1
+}
+
+case $1 in
+__update_daemon)
+    update_daemon "$2"
+    ;;
+start)
+    docker info >/dev/null 2>&1 || { echo "Docker service is unavailable" >&2; exit 1; }
+    docker compose -p easyprinter -f /var/apps/easyprinter/target/easyprinter/docker-compose.yaml up -d --no-deps easyprinter || exit 1
+    python3 /var/apps/easyprinter/target/easyprinter_gateway.py || exit 1
+    start_update_daemon
+    exit $?
+    ;;
+stop)
+    RESULT=0
+    python3 /var/apps/easyprinter/target/easyprinter_gateway.py --stop || RESULT=1
+    stop_update_daemon || RESULT=1
+    docker compose -p easyprinter -f /var/apps/easyprinter/target/easyprinter/docker-compose.yaml stop -t 30 easyprinter || RESULT=1
+    exit "$RESULT"
+    ;;
+restart)
+    "$SCRIPT_PATH" stop && "$SCRIPT_PATH" start
+    exit $?
+    ;;
+status)
+    if is_docker_running && python3 /var/apps/easyprinter/target/easyprinter_gateway.py --status; then
+        exit 0
+    else
+        exit 3
+    fi
+    ;;
+*)
+    exit 1
+    ;;
+esac

@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}驱动管理 - EasyPrinter 易打印{% endblock %}
+{% block page_title %}驱动管理{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">🖨️ 打印机驱动管理</div>
+      <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;line-height:1.7;">
+        当前运行环境为 Debian Bookworm / amd64。系统驱动包与用户导入驱动都必须经过真实安装和 CUPS 校验；
+        “已安装”不代表“已正常打印”。
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-primary" id="installRecBtn" onclick="installRecommended()">🛠 修复/补装推荐驱动</button>
+      <button class="btn btn-default btn-sm" onclick="refreshStatus()">🔄 刷新状态</button>
+      <button class="btn btn-danger btn-sm" id="resetBtn" onclick="resetInstall()" style="display:none;">⚠️ 取消当前安装</button>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px;">
+    <div style="padding:12px;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:10px;"><div style="font-size:12px;color:var(--text-secondary);">CUPS</div><strong>{{ '运行正常' if driver_summary.cups_ready else '异常' }}</strong></div>
+    <div style="padding:12px;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:10px;"><div style="font-size:12px;color:var(--text-secondary);">可用 PPD/模型</div><strong>{{ driver_summary.ppd_count }}</strong></div>
+    <div style="padding:12px;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:10px;"><div style="font-size:12px;color:var(--text-secondary);">自定义厂商驱动</div><strong>{{ driver_summary.custom_count }}</strong></div>
+  </div>
+
+  <div id="installStatus" style="display:none;margin-bottom:16px;">
+    <div style="padding:16px;background:#eff6ff;border-radius:10px;border-left:4px solid #3b82f6;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <div class="spinner" style="width:20px;height:20px;border-width:2px;"></div>
+        <strong id="installTitle" style="color:#1e40af;">正在处理软件包...</strong>
+      </div>
+      <div id="installLogBox" style="background:#1a1a2e;color:#e0e0e0;padding:14px;border-radius:8px;font-family:monospace;font-size:12px;max-height:300px;overflow-y:auto;white-space:pre-wrap;line-height:1.7;"></div>
+    </div>
+  </div>
+  <div id="driverPackagesList"><div style="text-align:center;padding:30px;color:var(--text-secondary);">正在加载驱动包列表...</div></div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <div class="card-header">
+    <div class="card-title">📤 导入厂商 Linux 驱动</div>
+    <button class="btn btn-default btn-sm" onclick="loadInstalledDrivers()">刷新列表</button>
+  </div>
+  <div style="font-size:13px;color:var(--text-secondary);line-height:1.8;margin-bottom:12px;">
+    支持：<strong>PPD / PPD.GZ / DEB / ZIP / TAR 系列驱动容器包</strong>。DEB 只接受
+    <strong>amd64 / all</strong>，并通过 Debian 原生包管理器解析依赖。压缩包不会执行 install.sh、setup.sh 或其他安装脚本。
+    <br>不支持：RPM、普通 SH、ARM/aarch64、仅 i386、要求 host systemd/kernel module/特殊 USB daemon 的驱动。
+  </div>
+  <div style="padding:10px 12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;color:#9a3412;font-size:13px;line-height:1.7;margin-bottom:12px;">
+    安全状态：UPLOADED → PRECHECKED → INSTALLED → CUPS_VALIDATED → BOUND → PRINT_VERIFIED。
+    只有最后的 PRINT_VERIFIED 才表示“驱动已验证，可正常打印”。
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+    <input type="file" id="driverUploadInput"
+           accept=".ppd,.ppd.gz,.deb,.tar,.tar.gz,.tgz,.tar.bz2,.tbz2,.tar.xz,.txz,.zip"
+           class="form-input" style="max-width:500px;">
+    <button class="btn btn-primary" id="driverUploadBtn" onclick="uploadVendorDriver()">上传并检查/验证</button>
+  </div>
+  <div id="driverUploadResult" style="font-size:13px;margin-bottom:12px;line-height:1.7;"></div>
+  <div id="installedDriversList" style="font-size:13px;color:var(--text-secondary);">正在读取驱动状态...</div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <div class="card-header"><div class="card-title">💡 验证说明</div></div>
+  <div style="font-size:14px;line-height:1.85;color:var(--text-secondary);">
+    <ol style="padding-left:20px;margin:0;">
+      <li>驱动包“已安装”只表示 Debian/CUPS 文件链验证完成，不代表物理打印成功。</li>
+      <li>导入后返回“打印机”页，明确选择标记为“厂商自定义 · 已验证”的驱动并绑定队列。</li>
+      <li>“CUPS 基础连接测试”只验证基础 CUPS 提交；最终请执行“EasyPrinter 真实打印测试”。</li>
+      <li>真实测试会生成一页标准 PDF，通过与 Web/云打印相同的 PrintEngine 提交，并等待 CUPS terminal state。</li>
+      <li>只有 terminal state=<strong>completed</strong> 才升级到 PRINT_VERIFIED；aborted/stopped/filter/backend failure/timeout 均失败。</li>
+    </ol>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var pollTimer = null;
+var isCurrentlyInstalling = false;
+
+function escapeHtml(s) {
+  if (!s) return '';
+  var div = document.createElement('div');
+  div.appendChild(document.createTextNode(String(s)));
+  return div.innerHTML;
+}
+
+function setButtonsDisabled(disabled) {
+  var rec = document.getElementById('installRecBtn');
+  rec.disabled = disabled;
+  rec.innerHTML = disabled
+    ? '<span class="spinner" style="width:14px;height:14px;border-width:2px;margin-right:6px;vertical-align:middle;"></span>处理中...'
+    : '🛠 修复/补装推荐驱动';
+  document.querySelectorAll('.install-pkg-btn').forEach(function(btn){ btn.disabled = disabled || btn.dataset.installed === '1'; });
+  document.getElementById('resetBtn').style.display = disabled ? 'inline-block' : 'none';
+}
+
+function statusBadge(pkg) {
+  if (pkg.status === 'installed') return '<span class="pill pill-success">✓ 已安装</span>';
+  if (pkg.status === 'partial') return '<span class="pill pill-processing">◐ 部分安装 (' + pkg.installed_count + '/' + pkg.total_count + ')</span>';
+  return '<span class="pill pill-default">○ 未安装</span>';
+}
+
+function renderPackages(packages) {
+  var container = document.getElementById('driverPackagesList');
+  function group(title, rows, highlight) {
+    if (!rows.length) return '';
+    var html = '<div style="margin-bottom:20px;"><h3 style="font-size:15px;font-weight:600;margin:0 0 12px;">' + title + '</h3><div style="display:grid;gap:10px;">';
+    rows.forEach(function(pkg){
+      var installed = pkg.status === 'installed';
+      html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px;background:var(--bg-secondary);border-radius:10px;border:1px solid var(--border-color);">'
+        + '<div style="flex:1;min-width:0;"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;"><strong>' + escapeHtml(pkg.name) + '</strong>' + statusBadge(pkg)
+        + (pkg.is_group ? '<span class="pill" style="background:#dbeafe;color:#1e40af;">推荐组合</span>' : '') + '</div>'
+        + '<div style="font-size:13px;color:var(--text-secondary);line-height:1.6;">' + escapeHtml(pkg.description) + '</div></div>'
+        + '<button class="btn ' + (highlight && !installed ? 'btn-primary' : 'btn-default') + ' btn-sm install-pkg-btn" data-pkg="' + escapeHtml(pkg.id) + '" data-installed="' + (installed ? '1' : '0') + '" '
+        + (installed ? 'disabled' : '') + ' onclick="installPackage(\'' + String(pkg.id).replace(/'/g, '') + '\')">' + (installed ? '✓ 已安装' : '📦 安装') + '</button></div>';
+    });
+    return html + '</div></div>';
+  }
+  var required = packages.filter(function(p){ return p.required; });
+  var recommended = packages.filter(function(p){ return !p.required && p.recommended; });
+  var others = packages.filter(function(p){ return !p.required && !p.recommended; });
+  container.innerHTML = group('系统必需组件', required, false) + group('⭐ 推荐组件', recommended, true) + group('可选驱动和工具', others, false);
+}
+
+function refreshStatus() {
+  fetch('/api/driver-packages').then(function(r){return r.json();}).then(function(rows){
+    renderPackages(rows);
+    checkInstallStatus(true);
+  }).catch(function(err){ console.error('driver packages:', err); });
+}
+
+function startInstall(url, body, label) {
+  if (isCurrentlyInstalling) { showInstallPanel(label); startPolling(); return; }
+  setButtonsDisabled(true);
+  fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:body ? JSON.stringify(body) : null})
+    .then(function(r){return r.json();}).then(function(data){
+      if (data.success || (data.message || '').indexOf('in progress') >= 0) {
+        showInstallPanel(label); startPolling();
+      } else {
+        alert('启动安装失败: ' + (data.message || 'unknown')); setButtonsDisabled(false);
+      }
+    }).catch(function(err){ alert('请求失败: ' + err.message); setButtonsDisabled(false); });
+}
+
+function installRecommended() {
+  if (!confirm('安装推荐驱动和组件？该操作使用共享 apt/dpkg 安装锁，不会终止其他系统包管理进程。')) return;
+  startInstall('/api/driver-packages/install-recommended', null, '推荐组件');
+}
+function installPackage(pkgId) { startInstall('/api/driver-packages/install', {package_id:pkgId}, pkgId); }
+
+function resetInstall() {
+  if (!confirm('只取消 EasyPrinter 自己启动并跟踪的当前驱动安装进程。不会 pkill 系统 apt/dpkg，也不会删除 dpkg/apt 锁文件。继续吗？')) return;
+  fetch('/api/driver-packages/reset', {method:'POST', headers:{'Content-Type':'application/json'}})
+    .then(function(r){return r.json();}).then(function(data){
+      if (!data.success) alert('取消失败: ' + data.message);
+      refreshStatus();
+    }).catch(function(err){ alert('请求失败: ' + err.message); });
+}
+
+function showInstallPanel(name) {
+  document.getElementById('installStatus').style.display = 'block';
+  document.getElementById('installTitle').textContent = '正在处理软件包: ' + name;
+  setButtonsDisabled(true);
+}
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(function(){checkInstallStatus(false);}, 1500);
+  checkInstallStatus(false);
+}
+function checkInstallStatus(initial) {
+  fetch('/api/driver-packages/install-log').then(function(r){return r.json();}).then(function(data){
+    var log = document.getElementById('installLogBox');
+    var title = document.getElementById('installTitle');
+    if (data.logs && data.logs.length) { log.textContent = data.logs.join('\n'); log.scrollTop = log.scrollHeight; }
+    if (data.installing) {
+      isCurrentlyInstalling = true;
+      var name = data.current_package === 'recommended' ? '推荐组件' : data.current_package;
+      title.textContent = '正在处理软件包: ' + name;
+      if (initial) { showInstallPanel(name); startPolling(); }
+    } else if (isCurrentlyInstalling || initial) {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      isCurrentlyInstalling = false;
+      if (data.logs && data.logs.length) {
+        title.textContent = '软件包安装流程已结束（是否可打印仍需驱动/真实打印验证）';
+        setTimeout(function(){ document.getElementById('installStatus').style.display='none'; setButtonsDisabled(false); refreshStatus(); }, 1800);
+      } else setButtonsDisabled(false);
+    }
+  }).catch(function(err){console.error('poll:', err);});
+}
+
+function stateText(state) {
+  var map = {
+    UPLOADED:'已上传', PRECHECKED:'预检查通过', INSTALLED:'已真实安装',
+    CUPS_VALIDATED:'CUPS 验证通过，等待绑定打印机',
+    BOUND:'已绑定，等待真实打印验证',
+    PRINT_VERIFIED:'真实打印验证通过',
+    DEGRADED:'恢复失败/已降级', SYSTEM:'系统驱动'
+  };
+  return map[state] || state || '未知';
+}
+
+function uploadVendorDriver() {
+  var input = document.getElementById('driverUploadInput');
+  var result = document.getElementById('driverUploadResult');
+  var btn = document.getElementById('driverUploadBtn');
+  if (!input.files || !input.files[0]) { result.textContent='请选择驱动文件'; return; }
+  var file = input.files[0];
+  var lower = (file.name || '').toLowerCase();
+  var allowed = ['.ppd','.ppd.gz','.deb','.tar','.tar.gz','.tgz','.tar.bz2','.tbz2','.tar.xz','.txz','.zip'];
+  if (!allowed.some(function(ext){return lower.endsWith(ext);})) {
+    result.innerHTML='<span style="color:#dc2626;">拒绝：仅支持 DEB、PPD/PPD.GZ、ZIP/TAR；RPM 与普通 SH 不执行。</span>'; return;
+  }
+  if (file.size > 50 * 1024 * 1024) { result.textContent='驱动文件不能超过 50MB'; return; }
+  var fd = new FormData(); fd.append('driver_file', file);
+  btn.disabled = true;
+  result.textContent='UPLOADED：已开始安全接收；随后执行预检查、真实安装和 CUPS 验证...';
+  fetch('/api/drivers/upload', {method:'POST',body:fd})
+    .then(function(r){return r.json().then(function(data){return {ok:r.ok,data:data};});})
+    .then(function(res){
+      var d=res.data||{};
+      var prefix=d.success?'✓ ':'✗ ';
+      result.innerHTML='<strong>' + prefix + escapeHtml(stateText(d.state)) + '</strong> · ' + escapeHtml(d.message || '')
+        + (d.error_code ? '<br><code>' + escapeHtml(d.error_code) + '</code>' : '')
+        + (d.bundle_id ? '<br><span style="opacity:.75;">bundle: ' + escapeHtml(d.bundle_id) + '</span>' : '');
+      btn.disabled=false;
+      loadInstalledDrivers();
+      refreshStatus();
+    }).catch(function(err){ result.textContent='上传失败：'+err.message; btn.disabled=false; });
+}
+
+function loadInstalledDrivers() {
+  var box=document.getElementById('installedDriversList');
+  fetch('/api/drivers/installed').then(function(r){return r.json();}).then(function(data){
+    var rows=(data.drivers||[]).filter(function(x){return x.source==='custom';});
+    if (!rows.length) { box.textContent='暂无已验证/持久化的厂商自定义驱动。'; return; }
+    box.innerHTML=rows.map(function(x){
+      var good=x.validation_state==='PRINT_VERIFIED';
+      return '<div style="padding:9px 0;border-bottom:1px solid var(--border-color);">'
+        + '<strong>'+escapeHtml(x.name)+'</strong>'
+        + '<span class="pill ' + (good?'pill-success':'pill-processing') + '" style="margin-left:8px;">'+escapeHtml(stateText(x.validation_state))+'</span>'
+        + '<div style="font-size:12px;opacity:.72;margin-top:3px;">厂商自定义 · bundle '+escapeHtml(x.bundle_id||'')+' · '+escapeHtml(x.original_filename||'')+'</div></div>';
+    }).join('');
+  }).catch(function(err){box.textContent='读取失败：'+err.message;});
+}
+
+document.addEventListener('DOMContentLoaded', function(){ refreshStatus(); loadInstalledDrivers(); });
+</script>
+<style>
+.spinner{display:inline-block;width:18px;height:18px;border:3px solid rgba(59,130,246,.2);border-top-color:#3b82f6;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+{% endblock %}

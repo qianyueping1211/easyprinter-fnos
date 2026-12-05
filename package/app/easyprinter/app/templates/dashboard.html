@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}控制台 - EasyPrinter 易打印{% endblock %}
+{% block page_title %}控制台{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ printers|length }}</div>
+        <div class="stat-label">已连接打印机</div>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-value">{{ stats.today_jobs }}</div>
+        <div class="stat-label">今日打印任务</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="stat-value">{{ stats.pending + stats.processing }}</div>
+        <div class="stat-label">队列中任务</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.total_jobs }}</div>
+        <div class="stat-label">总打印任务</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">🖨️ 打印机状态</div>
+            <a href="{{ url_for('printers_page') }}" class="btn btn-default btn-sm">管理打印机</a>
+        </div>
+        {% if printers %}
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            {% for p in printers %}
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px; background: #FAFAFA; border-radius: 6px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 22px;">🖨️</span>
+                    <div>
+                        <div style="font-weight: 500;">
+                            {{ p.display_name }}
+                            {% if p.is_default %}<span class="badge-default-badge">默认</span>{% endif %}
+                        </div>
+                        <div style="font-size: 12px; color: var(--text-secondary);">{{ p.location or '本地打印机' }}</div>
+                    </div>
+                </div>
+                {% if p.state == 'idle' %}
+                <span class="pill pill-success">空闲</span>
+                {% elif p.state == 'printing' %}
+                <span class="pill pill-processing">打印中</span>
+                {% else %}
+                <details style="text-align:right;max-width:300px;"><summary style="cursor:pointer;list-style:none;"><span class="pill pill-error">异常 · 查看详情</span></summary><div style="margin-top:6px;font-size:11px;line-height:1.5;color:var(--error);white-space:normal;">打印机当前不可用或已停止，请进入“打印机管理”查看连接和设备状态。</div></details>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🖨️</div>
+            <p>暂无打印机，请先添加打印机</p>
+            <a href="{{ url_for('printers_page') }}" class="btn btn-primary" style="margin-top: 12px;">添加打印机</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">📋 最近打印任务</div>
+            <a href="{{ url_for('queue_page') }}" class="btn btn-default btn-sm">查看全部</a>
+        </div>
+        {% if recent_jobs %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>文件</th>
+                        <th>打印机</th>
+                        <th>状态</th>
+                        <th>时间</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for job in recent_jobs %}
+                    <tr>
+                        <td style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ job.file_name }}">{{ job.file_name }}</td>
+                        <td>{{ job.printer_name }}</td>
+                        <td>
+                            {% if job.status == 'completed' %}<span class="pill pill-success">已完成</span>
+                            {% elif job.status == 'processing' %}<span class="pill pill-processing">打印中</span>
+                            {% elif job.status == 'pending' %}<span class="pill pill-info">等待中</span>
+                            {% elif job.status == 'failed' %}<details style="max-width:280px;"><summary style="cursor:pointer;list-style:none;"><span class="pill pill-error">失败 · 查看原因</span></summary><div style="margin-top:6px;color:var(--error);font-size:11px;line-height:1.5;white-space:normal;">{{ job.error_display or '打印任务执行失败，请检查打印机状态和文件后重试。' }}</div></details>
+                            {% elif job.status == 'cancelled' %}<span class="pill pill-default">已取消</span>
+                            {% else %}<span class="pill pill-default">{{ job.status }}</span>{% endif %}
+                        </td>
+                        <td style="font-size: 12px; color: var(--text-secondary);">{{ job.submitted_at|datetimeformat }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📋</div>
+            <p>暂无打印记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card" style="margin-top: 16px;">
+    <div class="card-header">
+        <div class="card-title">⚡ 快捷操作</div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+        <a href="{{ url_for('upload_page') }}" target="_blank" class="btn btn-primary btn-lg" style="justify-content:center;">⇧ 本地文件打印</a>
+        <a href="{{ url_for('printers_page') }}" class="btn btn-default btn-lg" style="justify-content:center;">🖨️ 打印机管理</a>
+        <a href="{{ url_for('queue_page') }}" class="btn btn-default btn-lg" style="justify-content:center;">☷ 打印任务</a>
+        <a href="{{ url_for('supplies_page') }}" class="btn btn-default btn-lg" style="justify-content:center;">◇ 智能耗材</a>
+        <a href="{{ url_for('cloud_print_page') }}" class="btn btn-default btn-lg" style="justify-content:center;">☁ 云打印与小程序</a>
+    </div>
+</div>
+{% endblock %}

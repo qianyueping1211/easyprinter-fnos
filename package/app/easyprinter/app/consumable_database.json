@@ -1,0 +1,4444 @@
+{
+  "version": "3.0.0",
+  "updated_at": "2026-08-10",
+  "brands": {
+    "HP": {
+      "HP P1106 / P1108 / M1136 / M126a / M128fn": [
+        {
+          "model": "CC388A (88A)",
+          "name": "HP CC388A (88A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "hp",
+            "CC388A88A",
+            "HP P1106 / P1108 / M1136 / M126a / M128fn",
+            "HP P1106 / P1108 / M1136 / M126a / M128fn print",
+            "CC388A (88A)"
+          ]
+        }
+      ],
+      "HP 1020 / 1022 / M1005": [
+        {
+          "model": "Q2612A (12A)",
+          "name": "HP Q2612A (12A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2000,
+          "keywords": [
+            "Q2612A (12A)",
+            "hp",
+            "Q2612A12A",
+            "HP 1020 / 1022 / M1005",
+            "HP 1020 / 1022 / M1005 print"
+          ]
+        }
+      ],
+      "HP M136w / M136a": [
+        {
+          "model": "W1110A (110A)",
+          "name": "HP W1110A (110A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "hp",
+            "W1110A (110A)",
+            "HP M136w / M136a print",
+            "HP M136w / M136a",
+            "W1110A110A"
+          ]
+        }
+      ],
+      "HP M203dw / M227fdw": [
+        {
+          "model": "CF230A (30A)",
+          "name": "HP CF230A (30A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1600,
+          "keywords": [
+            "hp",
+            "HP M203dw / M227fdw print",
+            "CF230A30A",
+            "HP M203dw / M227fdw",
+            "CF230A (30A)"
+          ]
+        },
+        {
+          "model": "CF232A",
+          "name": "HP CF232A Drum Unit",
+          "type": "DRUM",
+          "pages": 23000,
+          "keywords": [
+            "HP M203dw / M227fdw",
+            "CF232A",
+            "hp",
+            "HP M203dw / M227fdw print"
+          ]
+        }
+      ],
+      "HP M403d / M427dw": [
+        {
+          "model": "CF226A (26A)",
+          "name": "HP CF226A (26A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3100,
+          "keywords": [
+            "hp",
+            "HP M403d / M427dw",
+            "CF226A26A",
+            "HP M403d / M427dw print",
+            "CF226A (26A)"
+          ]
+        }
+      ],
+      "HP P2035 / P2055d": [
+        {
+          "model": "CE505A (05A)",
+          "name": "HP CE505A (05A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2300,
+          "keywords": [
+            "hp",
+            "CE505A (05A)",
+            "HP P2035 / P2055d",
+            "CE505A05A",
+            "HP P2035 / P2055d print"
+          ]
+        }
+      ],
+      "HP M401d / M425dn": [
+        {
+          "model": "CF280A (80A)",
+          "name": "HP CF280A (80A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2700,
+          "keywords": [
+            "hp",
+            "CF280A (80A)",
+            "HP M401d / M425dn",
+            "CF280A80A",
+            "HP M401d / M425dn print"
+          ]
+        }
+      ],
+      "HP P1505 / M1522nf": [
+        {
+          "model": "CB436A (36A)",
+          "name": "HP CB436A (36A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2000,
+          "keywords": [
+            "hp",
+            "CB436A36A",
+            "HP P1505 / M1522nf print",
+            "CB436A (36A)",
+            "HP P1505 / M1522nf"
+          ]
+        }
+      ],
+      "HP M1213nf / M1216nfh": [
+        {
+          "model": "CE278A (78A)",
+          "name": "HP CE278A (78A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2100,
+          "keywords": [
+            "hp",
+            "CE278A (78A)",
+            "CE278A78A",
+            "HP M1213nf / M1216nfh",
+            "HP M1213nf / M1216nfh print"
+          ]
+        }
+      ],
+      "HP Laser 1008a/1008w / MFP1188w": [
+        {
+          "model": "W1610A (161A)",
+          "name": "HP W1610A (161A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "hp",
+            "HP Laser 1008a/1008w / MFP1188w",
+            "W1610A (161A)",
+            "W1610A161A",
+            "HP Laser 1008a/1008w / MFP1188w print"
+          ]
+        }
+      ],
+      "HP M233dw / M232dw": [
+        {
+          "model": "W1370A (137A)",
+          "name": "HP W1370A (137A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1150,
+          "keywords": [
+            "HP M233dw / M232dw",
+            "hp",
+            "W1370A (137A)",
+            "W1370A137A",
+            "HP M233dw / M232dw print"
+          ]
+        }
+      ],
+      "HP M404dn / M428fdw": [
+        {
+          "model": "CF258A (58A)",
+          "name": "HP CF258A (58A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "HP M404dn / M428fdw print",
+            "hp",
+            "CF258A (58A)",
+            "CF258A58A",
+            "HP M404dn / M428fdw"
+          ]
+        },
+        {
+          "model": "CF259A",
+          "name": "HP CF259A Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "HP M404dn / M428fdw",
+            "CF259A",
+            "hp",
+            "HP M404dn / M428fdw print"
+          ]
+        }
+      ],
+      "HP M176n": [
+        {
+          "model": "CF350A 黑 / CF351A 青 / CF352A 黄 / CF353A 品红",
+          "name": "HP CF350A 黑 / CF351A 青 / CF352A 黄 / CF353A 品红 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 0,
+          "keywords": [
+            "hp",
+            "HP M176n",
+            "CF350A 黑 / CF351A 青 / CF352A 黄 / CF353A 品红",
+            "CF350ACF351ACF352ACF353A",
+            "HP M176n print"
+          ]
+        },
+        {
+          "model": "硒鼓组件一体",
+          "name": "HP 硒鼓组件一体 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "HP M176n",
+            "硒鼓组件一体",
+            "hp",
+            "HP M176n print"
+          ]
+        }
+      ],
+      "HP M254dw / M281fdw": [
+        {
+          "model": "CF500A 黑 / CF501A 青 / CF502A 黄 / CF503A 品红",
+          "name": "HP CF500A 黑 / CF501A 青 / CF502A 黄 / CF503A 品红 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 0,
+          "keywords": [
+            "hp",
+            "CF500A 黑 / CF501A 青 / CF502A 黄 / CF503A 品红",
+            "HP M254dw / M281fdw",
+            "CF500ACF501ACF502ACF503A",
+            "HP M254dw / M281fdw print"
+          ]
+        }
+      ],
+      "HP M128fw": [
+        {
+          "model": "粉盒寿命 1500 页",
+          "name": "HP 粉盒寿命 1500 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "hp",
+            "粉盒寿命 1500 页",
+            "HP M128fw print",
+            "HP M128fw",
+            "1500"
+          ]
+        }
+      ],
+      "HP M426fdw": [
+        {
+          "model": "粉盒寿命 3100 页",
+          "name": "HP 粉盒寿命 3100 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "hp",
+            "3100",
+            "HP M426fdw",
+            "HP M426fdw print",
+            "粉盒寿命 3100 页"
+          ]
+        }
+      ],
+      "HP M455dn": [
+        {
+          "model": "粉盒寿命 13000 页",
+          "name": "HP 粉盒寿命 13000 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "hp",
+            "13000",
+            "HP M455dn",
+            "HP M455dn print",
+            "粉盒寿命 13000 页"
+          ]
+        }
+      ],
+      "HP M501dn": [
+        {
+          "model": "粉盒寿命 8500 页",
+          "name": "HP 粉盒寿命 8500 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "hp",
+            "8500",
+            "HP M501dn",
+            "HP M501dn print",
+            "粉盒寿命 8500 页"
+          ]
+        }
+      ],
+      "HP M506dn": [
+        {
+          "model": "粉盒寿命 18000 页",
+          "name": "HP 粉盒寿命 18000 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "hp",
+            "18000",
+            "HP M506dn print",
+            "粉盒寿命 18000 页",
+            "HP M506dn"
+          ]
+        }
+      ],
+      "HP M283fdw": [
+        {
+          "model": "粉盒 W2110A (207A)",
+          "name": "HP 粉盒 W2110A (207A) Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 0,
+          "keywords": [
+            "hp",
+            "粉盒 W2110A (207A)",
+            "W2110A207A",
+            "HP M283fdw",
+            "HP M283fdw print"
+          ]
+        }
+      ],
+      "HP M104a / M104w": [
+        {
+          "model": "粉盒寿命 1600 页",
+          "name": "HP 粉盒寿命 1600 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "hp",
+            "HP M104a / M104w print",
+            "1600",
+            "HP M104a / M104w",
+            "粉盒寿命 1600 页"
+          ]
+        }
+      ],
+      "HP M132a / M132nw": [
+        {
+          "model": "粉盒寿命 1400 页",
+          "name": "HP 粉盒寿命 1400 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "1400",
+            "hp",
+            "HP M132a / M132nw print",
+            "HP M132a / M132nw",
+            "粉盒寿命 1400 页"
+          ]
+        },
+        {
+          "model": "硒鼓 CF219A",
+          "name": "HP 硒鼓 CF219A Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "HP M132a / M132nw",
+            "硒鼓 CF219A",
+            "hp",
+            "HP M132a / M132nw print"
+          ]
+        }
+      ],
+      "HP P1606dn": [
+        {
+          "model": "CE278A (78A)",
+          "name": "HP CE278A (78A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2100,
+          "keywords": [
+            "hp",
+            "CE278A (78A)",
+            "HP P1606dn print",
+            "CE278A78A",
+            "HP P1606dn"
+          ]
+        }
+      ],
+      "HP M604n": [
+        {
+          "model": "CF281A",
+          "name": "HP CF281A Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 10500,
+          "keywords": [
+            "hp",
+            "CF281A",
+            "HP M604n",
+            "HP M604n print"
+          ]
+        }
+      ],
+      "HP M605dn": [
+        {
+          "model": "CF281X",
+          "name": "HP CF281X Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 25000,
+          "keywords": [
+            "CF281X",
+            "hp",
+            "HP M605dn print",
+            "HP M605dn"
+          ]
+        }
+      ],
+      "HP P3015dn": [
+        {
+          "model": "CE255A (55A)",
+          "name": "HP CE255A (55A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 6000,
+          "keywords": [
+            "hp",
+            "CE255A55A",
+            "CE255A (55A)",
+            "HP P3015dn print",
+            "HP P3015dn"
+          ]
+        }
+      ],
+      "HP M607n / M608dn": [
+        {
+          "model": "CF237A (37A)",
+          "name": "HP CF237A (37A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 11000,
+          "keywords": [
+            "HP M607n / M608dn",
+            "hp",
+            "HP M607n / M608dn print",
+            "CF237A37A",
+            "CF237A (37A)"
+          ]
+        }
+      ],
+      "HP P4014n / P4015n": [
+        {
+          "model": "CC364A",
+          "name": "HP CC364A Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 10000,
+          "keywords": [
+            "HP P4014n / P4015n print",
+            "hp",
+            "CC364A",
+            "HP P4014n / P4015n"
+          ]
+        }
+      ],
+      "HP M507dn / M528f": [
+        {
+          "model": "CF289A (89A)",
+          "name": "HP CF289A (89A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 5000,
+          "keywords": [
+            "hp",
+            "CF289A89A",
+            "HP M507dn / M528f",
+            "CF289A (89A)",
+            "HP M507dn / M528f print"
+          ]
+        }
+      ],
+      "HP M433a": [
+        {
+          "model": "W1333A (333A)",
+          "name": "HP W1333A (333A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 13000,
+          "keywords": [
+            "W1333A (333A)",
+            "W1333A333A",
+            "hp",
+            "HP M433a",
+            "HP M433a print"
+          ]
+        }
+      ],
+      "HP LaserJet 3050 / 3055": [
+        {
+          "model": "Q2612A (12A)",
+          "name": "HP Q2612A (12A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2000,
+          "keywords": [
+            "Q2612A (12A)",
+            "HP LaserJet 3050 / 3055 print",
+            "hp",
+            "Q2612A12A",
+            "HP LaserJet 3050 / 3055"
+          ]
+        }
+      ],
+      "HP M208dw": [
+        {
+          "model": "W1360A (136A)",
+          "name": "HP W1360A (136A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1350,
+          "keywords": [
+            "hp",
+            "HP M208dw print",
+            "W1360A (136A)",
+            "HP M208dw",
+            "W1360A136A"
+          ]
+        }
+      ],
+      "HP NS1020w / NS MFP1005w": [
+        {
+          "model": "W1105A 闪充粉盒",
+          "name": "HP W1105A 闪充粉盒 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2500,
+          "keywords": [
+            "hp",
+            "W1105A 闪充粉盒",
+            "HP NS1020w / NS MFP1005w print",
+            "HP NS1020w / NS MFP1005w",
+            "W1105A"
+          ]
+        },
+        {
+          "model": "W1106A 成像鼓",
+          "name": "HP W1106A 成像鼓 Drum Unit",
+          "type": "DRUM",
+          "pages": 20000,
+          "keywords": [
+            "HP NS1020w / NS MFP1005w",
+            "W1106A 成像鼓",
+            "hp",
+            "HP NS1020w / NS MFP1005w print"
+          ]
+        }
+      ],
+      "HP M612dn": [
+        {
+          "model": "CF274A",
+          "name": "HP CF274A Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 11000,
+          "keywords": [
+            "HP M612dn print",
+            "CF274A",
+            "hp",
+            "HP M612dn"
+          ]
+        }
+      ],
+      "HP M706n": [
+        {
+          "model": "CF214A (14A)",
+          "name": "HP CF214A (14A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 10000,
+          "keywords": [
+            "CF214A (14A)",
+            "hp",
+            "CF214A14A",
+            "HP M706n print",
+            "HP M706n"
+          ]
+        }
+      ],
+      "HP P1007": [
+        {
+          "model": "CC388A (88A)",
+          "name": "HP CC388A (88A) Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "hp",
+            "CC388A88A",
+            "HP P1007 print",
+            "HP P1007",
+            "CC388A (88A)"
+          ]
+        }
+      ]
+    },
+    "Brother": {
+      "Brother HL‑2260D / DCP‑7080 / MFC‑7380": [
+        {
+          "model": "TN‑2325",
+          "name": "Brother TN‑2325 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2600,
+          "keywords": [
+            "Brother HL‑2260D / DCP‑7080 / MFC‑7380",
+            "brother",
+            "Brother HL‑2260D / DCP‑7080 / MFC‑7380 print",
+            "TN2325",
+            "TN‑2325"
+          ]
+        },
+        {
+          "model": "DR‑2350",
+          "name": "Brother DR‑2350 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Brother HL‑2260D / DCP‑7080 / MFC‑7380",
+            "DR‑2350",
+            "brother",
+            "Brother HL‑2260D / DCP‑7080 / MFC‑7380 print"
+          ]
+        }
+      ],
+      "Brother HL‑L2350DW / MFC‑L2700D": [
+        {
+          "model": "TN‑2425",
+          "name": "Brother TN‑2425 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "brother",
+            "Brother HL‑L2350DW / MFC‑L2700D print",
+            "TN‑2425",
+            "Brother HL‑L2350DW / MFC‑L2700D",
+            "TN2425"
+          ]
+        },
+        {
+          "model": "DR‑2450",
+          "name": "Brother DR‑2450 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Brother HL‑L2350DW / MFC‑L2700D",
+            "DR‑2450",
+            "brother",
+            "Brother HL‑L2350DW / MFC‑L2700D print"
+          ]
+        }
+      ],
+      "Brother HL‑2140 / DCP‑7030 / MFC‑7450": [
+        {
+          "model": "TN‑2115",
+          "name": "Brother TN‑2115 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "TN‑2115",
+            "brother",
+            "Brother HL‑2140 / DCP‑7030 / MFC‑7450 print",
+            "TN2115",
+            "Brother HL‑2140 / DCP‑7030 / MFC‑7450"
+          ]
+        },
+        {
+          "model": "DR‑2150",
+          "name": "Brother DR‑2150 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Brother HL‑2140 / DCP‑7030 / MFC‑7450",
+            "DR‑2150",
+            "brother",
+            "Brother HL‑2140 / DCP‑7030 / MFC‑7450 print"
+          ]
+        }
+      ],
+      "Brother HL‑1118 / DCP‑1608 / MFC‑1819": [
+        {
+          "model": "TN‑1035",
+          "name": "Brother TN‑1035 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "brother",
+            "Brother HL‑1118 / DCP‑1608 / MFC‑1819 print",
+            "Brother HL‑1118 / DCP‑1608 / MFC‑1819",
+            "TN1035",
+            "TN‑1035"
+          ]
+        },
+        {
+          "model": "DR‑1035",
+          "name": "Brother DR‑1035 Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Brother HL‑1118 / DCP‑1608 / MFC‑1819",
+            "DR‑1035",
+            "brother",
+            "Brother HL‑1118 / DCP‑1608 / MFC‑1819 print"
+          ]
+        }
+      ],
+      "Brother HL‑2560DN / DCP‑7180DN": [
+        {
+          "model": "TN‑2385",
+          "name": "Brother TN‑2385 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3300,
+          "keywords": [
+            "TN‑2385",
+            "brother",
+            "Brother HL‑2560DN / DCP‑7180DN",
+            "Brother HL‑2560DN / DCP‑7180DN print",
+            "TN2385"
+          ]
+        },
+        {
+          "model": "DR‑2350",
+          "name": "Brother DR‑2350 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Brother HL‑2560DN / DCP‑7180DN",
+            "DR‑2350",
+            "brother",
+            "Brother HL‑2560DN / DCP‑7180DN print"
+          ]
+        }
+      ],
+      "Brother DCP‑L2535DW / MFC‑L2715DW": [
+        {
+          "model": "TN‑2480",
+          "name": "Brother TN‑2480 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "Brother DCP‑L2535DW / MFC‑L2715DW",
+            "brother",
+            "TN2480",
+            "Brother DCP‑L2535DW / MFC‑L2715DW print",
+            "TN‑2480"
+          ]
+        },
+        {
+          "model": "DR‑2450",
+          "name": "Brother DR‑2450 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Brother DCP‑L2535DW / MFC‑L2715DW",
+            "DR‑2450",
+            "brother",
+            "Brother DCP‑L2535DW / MFC‑L2715DW print"
+          ]
+        }
+      ],
+      "Brother HL‑3150CDN": [
+        {
+          "model": "TN‑281",
+          "name": "Brother TN‑281 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 0,
+          "keywords": [
+            "TN281",
+            "brother",
+            "Brother HL‑3150CDN print",
+            "TN‑281",
+            "Brother HL‑3150CDN"
+          ]
+        },
+        {
+          "model": "DR‑281CL",
+          "name": "Brother DR‑281CL Drum Unit",
+          "type": "DRUM",
+          "pages": 15000,
+          "keywords": [
+            "Brother HL‑3150CDN",
+            "DR‑281CL",
+            "brother",
+            "Brother HL‑3150CDN print"
+          ]
+        }
+      ],
+      "Brother MFC‑7880DN": [
+        {
+          "model": "粉盒寿命 2600 页",
+          "name": "Brother 粉盒寿命 2600 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "2600",
+            "brother",
+            "粉盒寿命 2600 页",
+            "Brother MFC‑7880DN",
+            "Brother MFC‑7880DN print"
+          ]
+        },
+        {
+          "model": "硒鼓 DR‑2350",
+          "name": "Brother 硒鼓 DR‑2350 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Brother MFC‑7880DN",
+            "硒鼓 DR‑2350",
+            "brother",
+            "Brother MFC‑7880DN print"
+          ]
+        }
+      ],
+      "Brother DCP‑1618W": [
+        {
+          "model": "粉盒寿命 1500 页",
+          "name": "Brother 粉盒寿命 1500 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "brother",
+            "Brother DCP‑1618W print",
+            "粉盒寿命 1500 页",
+            "Brother DCP‑1618W",
+            "1500"
+          ]
+        },
+        {
+          "model": "硒鼓 DR‑1035",
+          "name": "Brother 硒鼓 DR‑1035 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Brother DCP‑1618W",
+            "硒鼓 DR‑1035",
+            "brother",
+            "Brother DCP‑1618W print"
+          ]
+        }
+      ],
+      "Brother HL‑L8260CDW": [
+        {
+          "model": "粉盒 TN‑471",
+          "name": "Brother 粉盒 TN‑471 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 0,
+          "keywords": [
+            "TN471",
+            "brother",
+            "粉盒 TN‑471",
+            "Brother HL‑L8260CDW print",
+            "Brother HL‑L8260CDW"
+          ]
+        },
+        {
+          "model": "硒鼓 DR‑471CL",
+          "name": "Brother 硒鼓 DR‑471CL Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Brother HL‑L8260CDW",
+            "硒鼓 DR‑471CL",
+            "brother",
+            "Brother HL‑L8260CDW print"
+          ]
+        }
+      ],
+      "Brother DCP‑L2550DW": [
+        {
+          "model": "粉盒寿命 3000 页",
+          "name": "Brother 粉盒寿命 3000 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "粉盒寿命 3000 页",
+            "brother",
+            "Brother DCP‑L2550DW",
+            "3000",
+            "Brother DCP‑L2550DW print"
+          ]
+        },
+        {
+          "model": "硒鼓 DR‑2450",
+          "name": "Brother 硒鼓 DR‑2450 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Brother DCP‑L2550DW",
+            "硒鼓 DR‑2450",
+            "brother",
+            "Brother DCP‑L2550DW print"
+          ]
+        }
+      ],
+      "Brother HL‑5580D": [
+        {
+          "model": "TN‑3385",
+          "name": "Brother TN‑3385 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 8000,
+          "keywords": [
+            "Brother HL‑5580D print",
+            "brother",
+            "TN3385",
+            "Brother HL‑5580D",
+            "TN‑3385"
+          ]
+        },
+        {
+          "model": "DR‑3350",
+          "name": "Brother DR‑3350 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Brother HL‑5580D",
+            "DR‑3350",
+            "brother",
+            "Brother HL‑5580D print"
+          ]
+        }
+      ],
+      "Brother MFC‑8570DW": [
+        {
+          "model": "TN‑5450",
+          "name": "Brother TN‑5450 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12000,
+          "keywords": [
+            "Brother MFC‑8570DW",
+            "brother",
+            "TN5450",
+            "TN‑5450",
+            "Brother MFC‑8570DW print"
+          ]
+        },
+        {
+          "model": "DR‑5400",
+          "name": "Brother DR‑5400 Drum Unit",
+          "type": "DRUM",
+          "pages": 50000,
+          "keywords": [
+            "Brother MFC‑8570DW",
+            "DR‑5400",
+            "brother",
+            "Brother MFC‑8570DW print"
+          ]
+        }
+      ],
+      "Brother HL‑4150CDN": [
+        {
+          "model": "DR‑370CL",
+          "name": "Brother DR‑370CL Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 25000,
+          "keywords": [
+            "brother",
+            "Brother HL‑4150CDN",
+            "DR‑370CL",
+            "Brother HL‑4150CDN print",
+            "DR370CL"
+          ]
+        }
+      ],
+      "Brother DCP‑9020CDN": [
+        {
+          "model": "DR‑281CL",
+          "name": "Brother DR‑281CL Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 15000,
+          "keywords": [
+            "Brother DCP‑9020CDN print",
+            "brother",
+            "DR281CL",
+            "DR‑281CL",
+            "Brother DCP‑9020CDN"
+          ]
+        }
+      ],
+      "Brother HL‑L5000D": [
+        {
+          "model": "TN‑3428",
+          "name": "Brother TN‑3428 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3300,
+          "keywords": [
+            "TN‑3428",
+            "Brother HL‑L5000D",
+            "TN3428",
+            "brother",
+            "Brother HL‑L5000D print"
+          ]
+        },
+        {
+          "model": "DR‑3450",
+          "name": "Brother DR‑3450 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Brother HL‑L5000D",
+            "DR‑3450",
+            "brother",
+            "Brother HL‑L5000D print"
+          ]
+        }
+      ],
+      "Brother MFC‑L8900CDW": [
+        {
+          "model": "DR‑471CL",
+          "name": "Brother DR‑471CL Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 30000,
+          "keywords": [
+            "brother",
+            "DR471CL",
+            "Brother MFC‑L8900CDW",
+            "DR‑471CL",
+            "Brother MFC‑L8900CDW print"
+          ]
+        }
+      ],
+      "Brother HL‑5440D": [
+        {
+          "model": "TN‑3335",
+          "name": "Brother TN‑3335 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 4000,
+          "keywords": [
+            "TN‑3335",
+            "brother",
+            "Brother HL‑5440D print",
+            "TN3335",
+            "Brother HL‑5440D"
+          ]
+        },
+        {
+          "model": "DR‑3350",
+          "name": "Brother DR‑3350 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Brother HL‑5440D",
+            "DR‑3350",
+            "brother",
+            "Brother HL‑5440D print"
+          ]
+        }
+      ],
+      "Brother DCP‑8570DN": [
+        {
+          "model": "TN‑5440",
+          "name": "Brother TN‑5440 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 8000,
+          "keywords": [
+            "Brother DCP‑8570DN",
+            "Brother DCP‑8570DN print",
+            "brother",
+            "TN‑5440",
+            "TN5440"
+          ]
+        },
+        {
+          "model": "DR‑5400",
+          "name": "Brother DR‑5400 Drum Unit",
+          "type": "DRUM",
+          "pages": 50000,
+          "keywords": [
+            "Brother DCP‑8570DN",
+            "DR‑5400",
+            "brother",
+            "Brother DCP‑8570DN print"
+          ]
+        }
+      ],
+      "Brother DCP‑7090DW / DCP‑7190DW": [
+        {
+          "model": "TN‑2520",
+          "name": "Brother TN‑2520 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "TN2520",
+            "brother",
+            "TN‑2520",
+            "Brother DCP‑7090DW / DCP‑7190DW",
+            "Brother DCP‑7090DW / DCP‑7190DW print"
+          ]
+        },
+        {
+          "model": "DR‑2510",
+          "name": "Brother DR‑2510 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Brother DCP‑7090DW / DCP‑7190DW",
+            "DR‑2510",
+            "brother",
+            "Brother DCP‑7090DW / DCP‑7190DW print"
+          ]
+        }
+      ],
+      "Brother HL‑L6400DW": [
+        {
+          "model": "TN‑3592",
+          "name": "Brother TN‑3592 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12000,
+          "keywords": [
+            "brother",
+            "TN‑3592",
+            "TN3592",
+            "Brother HL‑L6400DW",
+            "Brother HL‑L6400DW print"
+          ]
+        },
+        {
+          "model": "DR‑3550",
+          "name": "Brother DR‑3550 Drum Unit",
+          "type": "DRUM",
+          "pages": 50000,
+          "keywords": [
+            "Brother HL‑L6400DW",
+            "DR‑3550",
+            "brother",
+            "Brother HL‑L6400DW print"
+          ]
+        }
+      ],
+      "Brother MFC‑9460CDN": [
+        {
+          "model": "DR‑321CL",
+          "name": "Brother DR‑321CL Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 25000,
+          "keywords": [
+            "Brother MFC‑9460CDN print",
+            "brother",
+            "Brother MFC‑9460CDN",
+            "DR321CL",
+            "DR‑321CL"
+          ]
+        }
+      ],
+      "Brother HL‑1208 / DCP‑1518": [
+        {
+          "model": "TN‑1035",
+          "name": "Brother TN‑1035 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "Brother HL‑1208 / DCP‑1518",
+            "brother",
+            "Brother HL‑1208 / DCP‑1518 print",
+            "TN1035",
+            "TN‑1035"
+          ]
+        },
+        {
+          "model": "DR‑1035",
+          "name": "Brother DR‑1035 Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Brother HL‑1208 / DCP‑1518",
+            "DR‑1035",
+            "brother",
+            "Brother HL‑1208 / DCP‑1518 print"
+          ]
+        }
+      ],
+      "Brother HL‑L6200DW": [
+        {
+          "model": "TN‑3485",
+          "name": "Brother TN‑3485 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 8000,
+          "keywords": [
+            "TN3485",
+            "Brother HL‑L6200DW print",
+            "brother",
+            "TN‑3485",
+            "Brother HL‑L6200DW"
+          ]
+        },
+        {
+          "model": "DR‑3450",
+          "name": "Brother DR‑3450 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Brother HL‑L6200DW",
+            "DR‑3450",
+            "brother",
+            "Brother HL‑L6200DW print"
+          ]
+        }
+      ],
+      "Brother MFC‑L5700DW": [
+        {
+          "model": "TN‑3428",
+          "name": "Brother TN‑3428 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3300,
+          "keywords": [
+            "TN‑3428",
+            "Brother MFC‑L5700DW print",
+            "TN3428",
+            "brother",
+            "Brother MFC‑L5700DW"
+          ]
+        },
+        {
+          "model": "DR‑3450",
+          "name": "Brother DR‑3450 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Brother MFC‑L5700DW",
+            "DR‑3450",
+            "brother",
+            "Brother MFC‑L5700DW print"
+          ]
+        }
+      ],
+      "Brother HL‑8250DN": [
+        {
+          "model": "DR‑370CL",
+          "name": "Brother DR‑370CL Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 25000,
+          "keywords": [
+            "Brother HL‑8250DN",
+            "brother",
+            "DR‑370CL",
+            "DR370CL",
+            "Brother HL‑8250DN print"
+          ]
+        }
+      ],
+      "Brother DCP‑L8410CDW": [
+        {
+          "model": "DR‑471CL",
+          "name": "Brother DR‑471CL Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 30000,
+          "keywords": [
+            "Brother DCP‑L8410CDW",
+            "brother",
+            "DR471CL",
+            "Brother DCP‑L8410CDW print",
+            "DR‑471CL"
+          ]
+        }
+      ]
+    },
+    "Lenovo": {
+      "Lenovo M7400 Pro / M7605D": [
+        {
+          "model": "LT2451",
+          "name": "Lenovo LT2451 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2600,
+          "keywords": [
+            "lenovo",
+            "Lenovo M7400 Pro / M7605D",
+            "Lenovo M7400 Pro / M7605D print",
+            "LT2451"
+          ]
+        },
+        {
+          "model": "LD2451",
+          "name": "Lenovo LD2451 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Lenovo M7400 Pro / M7605D",
+            "LD2451",
+            "lenovo",
+            "Lenovo M7400 Pro / M7605D print"
+          ]
+        }
+      ],
+      "Lenovo M7206 / M7216NWA": [
+        {
+          "model": "LT201",
+          "name": "Lenovo LT201 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "Lenovo M7206 / M7216NWA print",
+            "lenovo",
+            "LT201",
+            "Lenovo M7206 / M7216NWA"
+          ]
+        },
+        {
+          "model": "LD201",
+          "name": "Lenovo LD201 Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Lenovo M7206 / M7216NWA",
+            "LD201",
+            "lenovo",
+            "Lenovo M7206 / M7216NWA print"
+          ]
+        }
+      ],
+      "Lenovo LJ2000 / M7020": [
+        {
+          "model": "LT2020",
+          "name": "Lenovo LT2020 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2500,
+          "keywords": [
+            "Lenovo LJ2000 / M7020 print",
+            "Lenovo LJ2000 / M7020",
+            "LT2020",
+            "lenovo"
+          ]
+        },
+        {
+          "model": "LD2020",
+          "name": "Lenovo LD2020 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Lenovo LJ2000 / M7020",
+            "LD2020",
+            "lenovo",
+            "Lenovo LJ2000 / M7020 print"
+          ]
+        }
+      ],
+      "Lenovo LJ2200L / M7250": [
+        {
+          "model": "LT2822",
+          "name": "Lenovo LT2822 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2500,
+          "keywords": [
+            "Lenovo LJ2200L / M7250",
+            "LT2822",
+            "Lenovo LJ2200L / M7250 print",
+            "lenovo"
+          ]
+        },
+        {
+          "model": "LD2822",
+          "name": "Lenovo LD2822 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Lenovo LJ2200L / M7250",
+            "LD2822",
+            "lenovo",
+            "Lenovo LJ2200L / M7250 print"
+          ]
+        }
+      ],
+      "Lenovo M7615DNA / LJ2605D": [
+        {
+          "model": "LT2451H",
+          "name": "Lenovo LT2451H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3500,
+          "keywords": [
+            "LT2451H",
+            "lenovo",
+            "Lenovo M7615DNA / LJ2605D",
+            "Lenovo M7615DNA / LJ2605D print"
+          ]
+        },
+        {
+          "model": "LD2451",
+          "name": "Lenovo LD2451 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Lenovo M7615DNA / LJ2605D",
+            "LD2451",
+            "lenovo",
+            "Lenovo M7615DNA / LJ2605D print"
+          ]
+        }
+      ],
+      "Lenovo M7450F": [
+        {
+          "model": "LT2441",
+          "name": "Lenovo LT2441 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2600,
+          "keywords": [
+            "Lenovo M7450F print",
+            "lenovo",
+            "LT2441",
+            "Lenovo M7450F"
+          ]
+        },
+        {
+          "model": "LD2441",
+          "name": "Lenovo LD2441 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Lenovo M7450F",
+            "LD2441",
+            "lenovo",
+            "Lenovo M7450F print"
+          ]
+        }
+      ],
+      "Lenovo LJ2405D": [
+        {
+          "model": "粉盒寿命 2600 页",
+          "name": "Lenovo 粉盒寿命 2600 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "2600",
+            "粉盒寿命 2600 页",
+            "Lenovo LJ2405D",
+            "lenovo",
+            "Lenovo LJ2405D print"
+          ]
+        },
+        {
+          "model": "硒鼓 LD2451",
+          "name": "Lenovo 硒鼓 LD2451 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Lenovo LJ2405D",
+            "硒鼓 LD2451",
+            "lenovo",
+            "Lenovo LJ2405D print"
+          ]
+        }
+      ],
+      "Lenovo M7405D": [
+        {
+          "model": "粉盒寿命 2600 页",
+          "name": "Lenovo 粉盒寿命 2600 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "2600",
+            "Lenovo M7405D print",
+            "粉盒寿命 2600 页",
+            "lenovo",
+            "Lenovo M7405D"
+          ]
+        },
+        {
+          "model": "硒鼓 LD2451",
+          "name": "Lenovo 硒鼓 LD2451 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Lenovo M7405D",
+            "硒鼓 LD2451",
+            "lenovo",
+            "Lenovo M7405D print"
+          ]
+        }
+      ],
+      "Lenovo LJ3800DN": [
+        {
+          "model": "粉盒寿命 5000 页",
+          "name": "Lenovo 粉盒寿命 5000 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "Lenovo LJ3800DN print",
+            "Lenovo LJ3800DN",
+            "5000",
+            "lenovo",
+            "粉盒寿命 5000 页"
+          ]
+        },
+        {
+          "model": "硒鼓 LD401",
+          "name": "Lenovo 硒鼓 LD401 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Lenovo LJ3800DN",
+            "硒鼓 LD401",
+            "lenovo",
+            "Lenovo LJ3800DN print"
+          ]
+        }
+      ],
+      "Lenovo M8950DNF": [
+        {
+          "model": "粉盒寿命 5000 页",
+          "name": "Lenovo 粉盒寿命 5000 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "Lenovo M8950DNF",
+            "5000",
+            "Lenovo M8950DNF print",
+            "lenovo",
+            "粉盒寿命 5000 页"
+          ]
+        },
+        {
+          "model": "硒鼓 LD401",
+          "name": "Lenovo 硒鼓 LD401 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Lenovo M8950DNF",
+            "硒鼓 LD401",
+            "lenovo",
+            "Lenovo M8950DNF print"
+          ]
+        }
+      ],
+      "Lenovo LJ3700D": [
+        {
+          "model": "LT4000",
+          "name": "Lenovo LT4000 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "LT4000",
+            "lenovo",
+            "Lenovo LJ3700D",
+            "Lenovo LJ3700D print"
+          ]
+        },
+        {
+          "model": "LD4000",
+          "name": "Lenovo LD4000 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Lenovo LJ3700D",
+            "LD4000",
+            "lenovo",
+            "Lenovo LJ3700D print"
+          ]
+        }
+      ],
+      "Lenovo M8650DN": [
+        {
+          "model": "LT4000H",
+          "name": "Lenovo LT4000H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 8000,
+          "keywords": [
+            "lenovo",
+            "LT4000H",
+            "Lenovo M8650DN",
+            "Lenovo M8650DN print"
+          ]
+        },
+        {
+          "model": "LD4000",
+          "name": "Lenovo LD4000 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Lenovo M8650DN",
+            "LD4000",
+            "lenovo",
+            "Lenovo M8650DN print"
+          ]
+        }
+      ],
+      "Lenovo LJ6700DN": [
+        {
+          "model": "LTX381",
+          "name": "Lenovo LTX381 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 10000,
+          "keywords": [
+            "Lenovo LJ6700DN",
+            "LTX381",
+            "Lenovo LJ6700DN print",
+            "lenovo"
+          ]
+        }
+      ],
+      "Lenovo M7400": [
+        {
+          "model": "LT2441",
+          "name": "Lenovo LT2441 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "lenovo",
+            "LT2441",
+            "Lenovo M7400",
+            "Lenovo M7400 print"
+          ]
+        },
+        {
+          "model": "LD2441",
+          "name": "Lenovo LD2441 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Lenovo M7400",
+            "LD2441",
+            "lenovo",
+            "Lenovo M7400 print"
+          ]
+        }
+      ],
+      "Lenovo LJ4000DN": [
+        {
+          "model": "LT401H",
+          "name": "Lenovo LT401H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 8000,
+          "keywords": [
+            "lenovo",
+            "Lenovo LJ4000DN print",
+            "Lenovo LJ4000DN",
+            "LT401H"
+          ]
+        },
+        {
+          "model": "LD401",
+          "name": "Lenovo LD401 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Lenovo LJ4000DN",
+            "LD401",
+            "lenovo",
+            "Lenovo LJ4000DN print"
+          ]
+        }
+      ],
+      "Lenovo M9522": [
+        {
+          "model": "LTX461",
+          "name": "Lenovo LTX461 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12000,
+          "keywords": [
+            "Lenovo M9522",
+            "Lenovo M9522 print",
+            "lenovo",
+            "LTX461"
+          ]
+        }
+      ],
+      "Lenovo LJ2206W / M1851": [
+        {
+          "model": "LT201",
+          "name": "Lenovo LT201 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "Lenovo LJ2206W / M1851 print",
+            "lenovo",
+            "LT201",
+            "Lenovo LJ2206W / M1851"
+          ]
+        },
+        {
+          "model": "LD201",
+          "name": "Lenovo LD201 Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Lenovo LJ2206W / M1851",
+            "LD201",
+            "lenovo",
+            "Lenovo LJ2206W / M1851 print"
+          ]
+        }
+      ],
+      "Lenovo M7256WHF": [
+        {
+          "model": "LT201",
+          "name": "Lenovo LT201 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "lenovo",
+            "LT201",
+            "Lenovo M7256WHF",
+            "Lenovo M7256WHF print"
+          ]
+        },
+        {
+          "model": "LD201",
+          "name": "Lenovo LD201 Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Lenovo M7256WHF",
+            "LD201",
+            "lenovo",
+            "Lenovo M7256WHF print"
+          ]
+        }
+      ],
+      "Lenovo LJ6300D": [
+        {
+          "model": "LTX241",
+          "name": "Lenovo LTX241 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 10000,
+          "keywords": [
+            "lenovo",
+            "Lenovo LJ6300D print",
+            "LTX241",
+            "Lenovo LJ6300D"
+          ]
+        }
+      ],
+      "Lenovo M7208W Pro": [
+        {
+          "model": "LT2268",
+          "name": "Lenovo LT2268 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "lenovo",
+            "Lenovo M7208W Pro print",
+            "Lenovo M7208W Pro",
+            "LT2268"
+          ]
+        },
+        {
+          "model": "LD2268",
+          "name": "Lenovo LD2268 Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Lenovo M7208W Pro",
+            "LD2268",
+            "lenovo",
+            "Lenovo M7208W Pro print"
+          ]
+        }
+      ],
+      "Lenovo LJ2655DN": [
+        {
+          "model": "LT2451H",
+          "name": "Lenovo LT2451H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3500,
+          "keywords": [
+            "LT2451H",
+            "lenovo",
+            "Lenovo LJ2655DN",
+            "Lenovo LJ2655DN print"
+          ]
+        },
+        {
+          "model": "LD2451",
+          "name": "Lenovo LD2451 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Lenovo LJ2655DN",
+            "LD2451",
+            "lenovo",
+            "Lenovo LJ2655DN print"
+          ]
+        }
+      ],
+      "Lenovo M9314": [
+        {
+          "model": "LTX541",
+          "name": "Lenovo LTX541 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 15000,
+          "keywords": [
+            "Lenovo M9314 print",
+            "lenovo",
+            "Lenovo M9314",
+            "LTX541"
+          ]
+        }
+      ]
+    },
+    "Canon": {
+      "Canon LBP2900 / LBP3000": [
+        {
+          "model": "CRG‑303",
+          "name": "Canon CRG‑303 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2000,
+          "keywords": [
+            "CRG‑303",
+            "Canon LBP2900 / LBP3000 print",
+            "canon",
+            "Canon LBP2900 / LBP3000",
+            "CRG303"
+          ]
+        }
+      ],
+      "Canon MF4710 / MF4750 / LBP6200d": [
+        {
+          "model": "CRG‑328",
+          "name": "Canon CRG‑328 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2100,
+          "keywords": [
+            "CRG328",
+            "canon",
+            "Canon MF4710 / MF4750 / LBP6200d",
+            "Canon MF4710 / MF4750 / LBP6200d print",
+            "CRG‑328"
+          ]
+        }
+      ],
+      "Canon LBP6018w / MF3010": [
+        {
+          "model": "CRG‑925",
+          "name": "Canon CRG‑925 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1600,
+          "keywords": [
+            "canon",
+            "Canon LBP6018w / MF3010",
+            "CRG925",
+            "CRG‑925",
+            "Canon LBP6018w / MF3010 print"
+          ]
+        }
+      ],
+      "Canon LBP112 / MF113w": [
+        {
+          "model": "CRG‑047",
+          "name": "Canon CRG‑047 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "canon",
+            "CRG‑047",
+            "Canon LBP112 / MF113w print",
+            "Canon LBP112 / MF113w",
+            "CRG047"
+          ]
+        }
+      ],
+      "Canon MF4410 / MF4450": [
+        {
+          "model": "CRG‑328",
+          "name": "Canon CRG‑328 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2100,
+          "keywords": [
+            "CRG328",
+            "canon",
+            "Canon MF4410 / MF4450 print",
+            "CRG‑328",
+            "Canon MF4410 / MF4450"
+          ]
+        }
+      ],
+      "Canon LBP‑6300dn": [
+        {
+          "model": "CRG‑319",
+          "name": "Canon CRG‑319 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2100,
+          "keywords": [
+            "CRG‑319",
+            "Canon LBP‑6300dn print",
+            "canon",
+            "CRG319",
+            "Canon LBP‑6300dn"
+          ]
+        }
+      ],
+      "Canon MF211 / MF215": [
+        {
+          "model": "粉盒寿命 2400 页",
+          "name": "Canon 粉盒寿命 2400 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "Canon MF211 / MF215",
+            "canon",
+            "2400",
+            "粉盒寿命 2400 页",
+            "Canon MF211 / MF215 print"
+          ]
+        }
+      ],
+      "Canon LBP‑151dw": [
+        {
+          "model": "粉盒寿命 2400 页",
+          "name": "Canon 粉盒寿命 2400 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "Canon LBP‑151dw print",
+            "canon",
+            "Canon LBP‑151dw",
+            "2400",
+            "粉盒寿命 2400 页"
+          ]
+        }
+      ],
+      "Canon MF643Cdw": [
+        {
+          "model": "粉盒 CRG‑054",
+          "name": "Canon 粉盒 CRG‑054 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 0,
+          "keywords": [
+            "Canon MF643Cdw",
+            "粉盒 CRG‑054",
+            "CRG054",
+            "canon",
+            "Canon MF643Cdw print"
+          ]
+        }
+      ],
+      "Canon LBP8100n": [
+        {
+          "model": "CRG‑333",
+          "name": "Canon CRG‑333 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 10000,
+          "keywords": [
+            "canon",
+            "Canon LBP8100n",
+            "CRG333",
+            "CRG‑333",
+            "Canon LBP8100n print"
+          ]
+        }
+      ],
+      "Canon LBP‑3500": [
+        {
+          "model": "CRG‑309",
+          "name": "Canon CRG‑309 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12000,
+          "keywords": [
+            "CRG‑309",
+            "canon",
+            "Canon LBP‑3500",
+            "Canon LBP‑3500 print",
+            "CRG309"
+          ]
+        }
+      ],
+      "Canon MF913wz": [
+        {
+          "model": "CRG‑050",
+          "name": "Canon CRG‑050 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2500,
+          "keywords": [
+            "Canon MF913wz",
+            "canon",
+            "CRG050",
+            "Canon MF913wz print",
+            "CRG‑050"
+          ]
+        },
+        {
+          "model": "CRG‑050 DRUM",
+          "name": "Canon CRG‑050 DRUM Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Canon MF913wz",
+            "CRG‑050 DRUM",
+            "canon",
+            "Canon MF913wz print"
+          ]
+        }
+      ],
+      "Canon LBP‑8780x": [
+        {
+          "model": "CRG‑041",
+          "name": "Canon CRG‑041 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12500,
+          "keywords": [
+            "Canon LBP‑8780x",
+            "canon",
+            "CRG041",
+            "Canon LBP‑8780x print",
+            "CRG‑041"
+          ]
+        }
+      ],
+      "Canon LBP6670dn": [
+        {
+          "model": "CRG‑724",
+          "name": "Canon CRG‑724 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 6200,
+          "keywords": [
+            "CRG724",
+            "canon",
+            "Canon LBP6670dn print",
+            "CRG‑724",
+            "Canon LBP6670dn"
+          ]
+        }
+      ],
+      "Canon MF4870dn": [
+        {
+          "model": "CRG‑328",
+          "name": "Canon CRG‑328 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2100,
+          "keywords": [
+            "Canon MF4870dn print",
+            "CRG328",
+            "canon",
+            "CRG‑328",
+            "Canon MF4870dn"
+          ]
+        }
+      ],
+      "Canon LBP223dw": [
+        {
+          "model": "CRG‑071",
+          "name": "Canon CRG‑071 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3100,
+          "keywords": [
+            "CRG071",
+            "canon",
+            "Canon LBP223dw",
+            "Canon LBP223dw print",
+            "CRG‑071"
+          ]
+        }
+      ],
+      "Canon MF273dw": [
+        {
+          "model": "CRG‑071",
+          "name": "Canon CRG‑071 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3100,
+          "keywords": [
+            "CRG071",
+            "canon",
+            "CRG‑071",
+            "Canon MF273dw print",
+            "Canon MF273dw"
+          ]
+        }
+      ],
+      "Canon LBP8950dw": [
+        {
+          "model": "CRG‑042",
+          "name": "Canon CRG‑042 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 17000,
+          "keywords": [
+            "CRG042",
+            "Canon LBP8950dw",
+            "Canon LBP8950dw print",
+            "canon",
+            "CRG‑042"
+          ]
+        }
+      ]
+    },
+    "Samsung": {
+      "Samsung SCX‑4521F / SCX‑4321": [
+        {
+          "model": "ML‑1610",
+          "name": "Samsung ML‑1610 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2000,
+          "keywords": [
+            "ML1610",
+            "Samsung SCX‑4521F / SCX‑4321",
+            "samsung",
+            "ML‑1610",
+            "Samsung SCX‑4521F / SCX‑4321 print"
+          ]
+        }
+      ],
+      "Samsung ML‑2161 / SCX‑3401": [
+        {
+          "model": "MLT‑D101S",
+          "name": "Samsung MLT‑D101S Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "MLT‑D101S",
+            "MLTD101S",
+            "Samsung ML‑2161 / SCX‑3401",
+            "samsung",
+            "Samsung ML‑2161 / SCX‑3401 print"
+          ]
+        }
+      ],
+      "Samsung SCX‑4623FH": [
+        {
+          "model": "MLT‑D1053S",
+          "name": "Samsung MLT‑D1053S Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "Samsung SCX‑4623FH print",
+            "Samsung SCX‑4623FH",
+            "MLTD1053S",
+            "samsung",
+            "MLT‑D1053S"
+          ]
+        }
+      ],
+      "Samsung ML‑3310D": [
+        {
+          "model": "MLT‑D203S",
+          "name": "Samsung MLT‑D203S Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "Samsung ML‑3310D",
+            "MLT‑D203S",
+            "Samsung ML‑3310D print",
+            "samsung",
+            "MLTD203S"
+          ]
+        }
+      ],
+      "Samsung SL‑M2626D / M2676N": [
+        {
+          "model": "粉盒寿命 1200 页",
+          "name": "Samsung 粉盒寿命 1200 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "Samsung SL‑M2626D / M2676N",
+            "Samsung SL‑M2626D / M2676N print",
+            "samsung",
+            "粉盒寿命 1200 页",
+            "1200"
+          ]
+        },
+        {
+          "model": "硒鼓 MLT‑R116",
+          "name": "Samsung 硒鼓 MLT‑R116 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Samsung SL‑M2626D / M2676N",
+            "硒鼓 MLT‑R116",
+            "samsung",
+            "Samsung SL‑M2626D / M2676N print"
+          ]
+        }
+      ],
+      "Samsung SL‑M2826ND / M2876HN": [
+        {
+          "model": "备注：大容量粉盒",
+          "name": "Samsung 备注：大容量粉盒 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "Samsung SL‑M2826ND / M2876HN print",
+            "Samsung SL‑M2826ND / M2876HN",
+            "samsung",
+            "备注：大容量粉盒"
+          ]
+        },
+        {
+          "model": "硒鼓 MLT‑R116",
+          "name": "Samsung 硒鼓 MLT‑R116 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Samsung SL‑M2826ND / M2876HN",
+            "硒鼓 MLT‑R116",
+            "samsung",
+            "Samsung SL‑M2826ND / M2876HN print"
+          ]
+        }
+      ],
+      "Samsung ML‑3710ND": [
+        {
+          "model": "MLT‑D204S",
+          "name": "Samsung MLT‑D204S Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 5000,
+          "keywords": [
+            "MLTD204S",
+            "Samsung ML‑3710ND",
+            "Samsung ML‑3710ND print",
+            "samsung",
+            "MLT‑D204S"
+          ]
+        }
+      ],
+      "Samsung SL‑C480W": [
+        {
+          "model": "CLT‑R404",
+          "name": "Samsung CLT‑R404 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 20000,
+          "keywords": [
+            "Samsung SL‑C480W print",
+            "CLT‑R404",
+            "CLTR404",
+            "samsung",
+            "Samsung SL‑C480W"
+          ]
+        }
+      ],
+      "Samsung SL‑M3325ND": [
+        {
+          "model": "MLT‑D203E",
+          "name": "Samsung MLT‑D203E Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 10000,
+          "keywords": [
+            "MLTD203E",
+            "Samsung SL‑M3325ND print",
+            "MLT‑D203E",
+            "Samsung SL‑M3325ND",
+            "samsung"
+          ]
+        },
+        {
+          "model": "MLT‑R203",
+          "name": "Samsung MLT‑R203 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Samsung SL‑M3325ND",
+            "MLT‑R203",
+            "samsung",
+            "Samsung SL‑M3325ND print"
+          ]
+        }
+      ],
+      "Samsung ML‑3750ND": [
+        {
+          "model": "MLT‑D204L",
+          "name": "Samsung MLT‑D204L Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 15000,
+          "keywords": [
+            "MLTD204L",
+            "MLT‑D204L",
+            "Samsung ML‑3750ND print",
+            "samsung",
+            "Samsung ML‑3750ND"
+          ]
+        }
+      ],
+      "Samsung SL‑C430W": [
+        {
+          "model": "CLT‑R403",
+          "name": "Samsung CLT‑R403 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 20000,
+          "keywords": [
+            "Samsung SL‑C430W",
+            "Samsung SL‑C430W print",
+            "CLT‑R403",
+            "samsung",
+            "CLTR403"
+          ]
+        }
+      ],
+      "Samsung SL‑M3825ND / M3875HD": [
+        {
+          "model": "MLT‑D204L",
+          "name": "Samsung MLT‑D204L Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 15000,
+          "keywords": [
+            "MLT‑D204L",
+            "samsung",
+            "MLTD204L",
+            "Samsung SL‑M3825ND / M3875HD",
+            "Samsung SL‑M3825ND / M3875HD print"
+          ]
+        },
+        {
+          "model": "MLT‑R204",
+          "name": "Samsung MLT‑R204 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Samsung SL‑M3825ND / M3875HD",
+            "MLT‑R204",
+            "samsung",
+            "Samsung SL‑M3825ND / M3875HD print"
+          ]
+        }
+      ],
+      "Samsung SL‑C563FW": [
+        {
+          "model": "CLT‑R504",
+          "name": "Samsung CLT‑R504 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 20000,
+          "keywords": [
+            "Samsung SL‑C563FW print",
+            "Samsung SL‑C563FW",
+            "CLTR504",
+            "CLT‑R504",
+            "samsung"
+          ]
+        }
+      ],
+      "Samsung ML‑1666 / SCX‑3201": [
+        {
+          "model": "MLT‑D104S",
+          "name": "Samsung MLT‑D104S Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "MLTD104S",
+            "MLT‑D104S",
+            "Samsung ML‑1666 / SCX‑3201 print",
+            "samsung",
+            "Samsung ML‑1666 / SCX‑3201"
+          ]
+        }
+      ],
+      "Samsung SL‑M4025ND / M4075FX": [
+        {
+          "model": "MLT‑D204E",
+          "name": "Samsung MLT‑D204E Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 20000,
+          "keywords": [
+            "MLTD204E",
+            "Samsung SL‑M4025ND / M4075FX",
+            "samsung",
+            "MLT‑D204E",
+            "Samsung SL‑M4025ND / M4075FX print"
+          ]
+        },
+        {
+          "model": "MLT‑R204",
+          "name": "Samsung MLT‑R204 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Samsung SL‑M4025ND / M4075FX",
+            "MLT‑R204",
+            "samsung",
+            "Samsung SL‑M4025ND / M4075FX print"
+          ]
+        }
+      ]
+    },
+    "Pantum": {
+      "Pantum M6202NW / P2206NW": [
+        {
+          "model": "TO‑400",
+          "name": "Pantum TO‑400 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "Pantum M6202NW / P2206NW",
+            "TO‑400",
+            "Pantum M6202NW / P2206NW print",
+            "pantum",
+            "TO400"
+          ]
+        },
+        {
+          "model": "DO‑400",
+          "name": "Pantum DO‑400 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Pantum M6202NW / P2206NW",
+            "DO‑400",
+            "pantum",
+            "Pantum M6202NW / P2206NW print"
+          ]
+        }
+      ],
+      "Pantum P3019D / M6709D": [
+        {
+          "model": "TO‑419",
+          "name": "Pantum TO‑419 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "Pantum P3019D / M6709D",
+            "TO419",
+            "pantum",
+            "Pantum P3019D / M6709D print",
+            "TO‑419"
+          ]
+        },
+        {
+          "model": "DO‑419",
+          "name": "Pantum DO‑419 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Pantum P3019D / M6709D",
+            "DO‑419",
+            "pantum",
+            "Pantum P3019D / M6709D print"
+          ]
+        }
+      ],
+      "Pantum P2505N / M6505N": [
+        {
+          "model": "TO‑205",
+          "name": "Pantum TO‑205 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1600,
+          "keywords": [
+            "TO‑205",
+            "Pantum P2505N / M6505N print",
+            "pantum",
+            "Pantum P2505N / M6505N",
+            "TO205"
+          ]
+        },
+        {
+          "model": "DO‑205",
+          "name": "Pantum DO‑205 Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Pantum P2505N / M6505N",
+            "DO‑205",
+            "pantum",
+            "Pantum P2505N / M6505N print"
+          ]
+        }
+      ],
+      "Pantum M7100DN / P3300DN": [
+        {
+          "model": "TO‑460",
+          "name": "Pantum TO‑460 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 6000,
+          "keywords": [
+            "TO460",
+            "Pantum M7100DN / P3300DN",
+            "pantum",
+            "Pantum M7100DN / P3300DN print",
+            "TO‑460"
+          ]
+        },
+        {
+          "model": "DO‑460",
+          "name": "Pantum DO‑460 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Pantum M7100DN / P3300DN",
+            "DO‑460",
+            "pantum",
+            "Pantum M7100DN / P3300DN print"
+          ]
+        }
+      ],
+      "Pantum P2200": [
+        {
+          "model": "粉盒寿命 1500 页",
+          "name": "Pantum 粉盒寿命 1500 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "Pantum P2200 print",
+            "Pantum P2200",
+            "粉盒寿命 1500 页",
+            "pantum",
+            "1500"
+          ]
+        },
+        {
+          "model": "硒鼓 DO‑400",
+          "name": "Pantum 硒鼓 DO‑400 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Pantum P2200",
+            "硒鼓 DO‑400",
+            "pantum",
+            "Pantum P2200 print"
+          ]
+        }
+      ],
+      "Pantum M6800FDW": [
+        {
+          "model": "粉盒寿命 2300 页",
+          "name": "Pantum 粉盒寿命 2300 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "2300",
+            "粉盒寿命 2300 页",
+            "Pantum M6800FDW print",
+            "pantum",
+            "Pantum M6800FDW"
+          ]
+        },
+        {
+          "model": "硒鼓 DO‑410",
+          "name": "Pantum 硒鼓 DO‑410 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Pantum M6800FDW",
+            "硒鼓 DO‑410",
+            "pantum",
+            "Pantum M6800FDW print"
+          ]
+        }
+      ],
+      "Pantum CP2500DN": [
+        {
+          "model": "粉盒 CTL‑200",
+          "name": "Pantum 粉盒 CTL‑200 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 0,
+          "keywords": [
+            "Pantum CP2500DN",
+            "CTL200",
+            "粉盒 CTL‑200",
+            "Pantum CP2500DN print",
+            "pantum"
+          ]
+        },
+        {
+          "model": "硒鼓 DL‑200",
+          "name": "Pantum 硒鼓 DL‑200 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Pantum CP2500DN",
+            "硒鼓 DL‑200",
+            "pantum",
+            "Pantum CP2500DN print"
+          ]
+        }
+      ],
+      "Pantum M7300FDN": [
+        {
+          "model": "粉盒寿命 6000 页",
+          "name": "Pantum 粉盒寿命 6000 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "粉盒寿命 6000 页",
+            "Pantum M7300FDN",
+            "Pantum M7300FDN print",
+            "pantum",
+            "6000"
+          ]
+        },
+        {
+          "model": "硒鼓 DO‑500",
+          "name": "Pantum 硒鼓 DO‑500 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Pantum M7300FDN",
+            "硒鼓 DO‑500",
+            "pantum",
+            "Pantum M7300FDN print"
+          ]
+        }
+      ],
+      "Pantum P5000DN": [
+        {
+          "model": "TO‑550H",
+          "name": "Pantum TO‑550H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 15000,
+          "keywords": [
+            "Pantum P5000DN",
+            "TO‑550H",
+            "pantum",
+            "Pantum P5000DN print",
+            "TO550H"
+          ]
+        },
+        {
+          "model": "DO‑550",
+          "name": "Pantum DO‑550 Drum Unit",
+          "type": "DRUM",
+          "pages": 60000,
+          "keywords": [
+            "Pantum P5000DN",
+            "DO‑550",
+            "pantum",
+            "Pantum P5000DN print"
+          ]
+        }
+      ],
+      "Pantum CM7105DN": [
+        {
+          "model": "DL‑350",
+          "name": "Pantum DL‑350 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 60000,
+          "keywords": [
+            "DL350",
+            "DL‑350",
+            "pantum",
+            "Pantum CM7105DN",
+            "Pantum CM7105DN print"
+          ]
+        }
+      ],
+      "Pantum P3205D": [
+        {
+          "model": "TO‑260",
+          "name": "Pantum TO‑260 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "TO260",
+            "pantum",
+            "Pantum P3205D print",
+            "TO‑260",
+            "Pantum P3205D"
+          ]
+        },
+        {
+          "model": "DO‑260",
+          "name": "Pantum DO‑260 Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Pantum P3205D",
+            "DO‑260",
+            "pantum",
+            "Pantum P3205D print"
+          ]
+        }
+      ],
+      "Pantum BM4300ADW": [
+        {
+          "model": "TO‑430H",
+          "name": "Pantum TO‑430H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 11000,
+          "keywords": [
+            "TO‑430H",
+            "Pantum BM4300ADW print",
+            "Pantum BM4300ADW",
+            "pantum",
+            "TO430H"
+          ]
+        },
+        {
+          "model": "DO‑430",
+          "name": "Pantum DO‑430 Drum Unit",
+          "type": "DRUM",
+          "pages": 25000,
+          "keywords": [
+            "Pantum BM4300ADW",
+            "DO‑430",
+            "pantum",
+            "Pantum BM4300ADW print"
+          ]
+        }
+      ],
+      "Pantum P5500DN": [
+        {
+          "model": "TO‑580H",
+          "name": "Pantum TO‑580H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 20000,
+          "keywords": [
+            "Pantum P5500DN print",
+            "Pantum P5500DN",
+            "TO‑580H",
+            "pantum",
+            "TO580H"
+          ]
+        },
+        {
+          "model": "DO‑580",
+          "name": "Pantum DO‑580 Drum Unit",
+          "type": "DRUM",
+          "pages": 60000,
+          "keywords": [
+            "Pantum P5500DN",
+            "DO‑580",
+            "pantum",
+            "Pantum P5500DN print"
+          ]
+        }
+      ],
+      "Pantum CP9502DN": [
+        {
+          "model": "CTO‑850XK",
+          "name": "Pantum CTO‑850XK Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 34000,
+          "keywords": [
+            "Pantum CP9502DN print",
+            "CTO850XK",
+            "pantum",
+            "Pantum CP9502DN",
+            "CTO‑850XK"
+          ]
+        },
+        {
+          "model": "DO‑850BK",
+          "name": "Pantum DO‑850BK Drum Unit",
+          "type": "DRUM",
+          "pages": 100000,
+          "keywords": [
+            "Pantum CP9502DN",
+            "DO‑850BK",
+            "pantum",
+            "Pantum CP9502DN print"
+          ]
+        }
+      ],
+      "Pantum BM5100ADN": [
+        {
+          "model": "TO‑510H",
+          "name": "Pantum TO‑510H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 15000,
+          "keywords": [
+            "TO510H",
+            "Pantum BM5100ADN",
+            "Pantum BM5100ADN print",
+            "pantum",
+            "TO‑510H"
+          ]
+        },
+        {
+          "model": "DO‑510",
+          "name": "Pantum DO‑510 Drum Unit",
+          "type": "DRUM",
+          "pages": 60000,
+          "keywords": [
+            "Pantum BM5100ADN",
+            "DO‑510",
+            "pantum",
+            "Pantum BM5100ADN print"
+          ]
+        }
+      ],
+      "Pantum P2500W": [
+        {
+          "model": "TO‑200",
+          "name": "Pantum TO‑200 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1600,
+          "keywords": [
+            "TO‑200",
+            "Pantum P2500W",
+            "pantum",
+            "Pantum P2500W print",
+            "TO200"
+          ]
+        },
+        {
+          "model": "DO‑200",
+          "name": "Pantum DO‑200 Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Pantum P2500W",
+            "DO‑200",
+            "pantum",
+            "Pantum P2500W print"
+          ]
+        }
+      ],
+      "Pantum CM8505DN": [
+        {
+          "model": "DO‑850",
+          "name": "Pantum DO‑850 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 100000,
+          "keywords": [
+            "DO‑850",
+            "pantum",
+            "DO850",
+            "Pantum CM8505DN print",
+            "Pantum CM8505DN"
+          ]
+        }
+      ],
+      "Pantum P3365DN": [
+        {
+          "model": "TO‑463H",
+          "name": "Pantum TO‑463H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 6000,
+          "keywords": [
+            "TO‑463H",
+            "Pantum P3365DN",
+            "TO463H",
+            "pantum",
+            "Pantum P3365DN print"
+          ]
+        },
+        {
+          "model": "DO‑463",
+          "name": "Pantum DO‑463 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Pantum P3365DN",
+            "DO‑463",
+            "pantum",
+            "Pantum P3365DN print"
+          ]
+        }
+      ],
+      "Pantum M6705DN": [
+        {
+          "model": "TO‑405H",
+          "name": "Pantum TO‑405H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 6000,
+          "keywords": [
+            "Pantum M6705DN",
+            "pantum",
+            "TO‑405H",
+            "TO405H",
+            "Pantum M6705DN print"
+          ]
+        },
+        {
+          "model": "DO‑405",
+          "name": "Pantum DO‑405 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Pantum M6705DN",
+            "DO‑405",
+            "pantum",
+            "Pantum M6705DN print"
+          ]
+        }
+      ],
+      "Pantum CP2510DN": [
+        {
+          "model": "DL‑200",
+          "name": "Pantum DL‑200 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 30000,
+          "keywords": [
+            "DL200",
+            "Pantum CP2510DN",
+            "DL‑200",
+            "pantum",
+            "Pantum CP2510DN print"
+          ]
+        }
+      ]
+    },
+    "Xerox": {
+      "Xerox P268d / M268dw": [
+        {
+          "model": "CT202331",
+          "name": "Xerox CT202331 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2600,
+          "keywords": [
+            "Xerox P268d / M268dw",
+            "CT202331",
+            "Xerox P268d / M268dw print",
+            "xerox"
+          ]
+        },
+        {
+          "model": "CT351055",
+          "name": "Xerox CT351055 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Xerox P268d / M268dw",
+            "CT351055",
+            "xerox",
+            "Xerox P268d / M268dw print"
+          ]
+        }
+      ],
+      "Xerox P115b / M115b": [
+        {
+          "model": "CT202138",
+          "name": "Xerox CT202138 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "Xerox P115b / M115b print",
+            "Xerox P115b / M115b",
+            "CT202138",
+            "xerox"
+          ]
+        },
+        {
+          "model": "CT351005",
+          "name": "Xerox CT351005 Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Xerox P115b / M115b",
+            "CT351005",
+            "xerox",
+            "Xerox P115b / M115b print"
+          ]
+        }
+      ],
+      "Xerox M228b / P228db": [
+        {
+          "model": "CT202329",
+          "name": "Xerox CT202329 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "CT202329",
+            "xerox",
+            "Xerox M228b / P228db",
+            "Xerox M228b / P228db print"
+          ]
+        },
+        {
+          "model": "CT351055",
+          "name": "Xerox CT351055 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Xerox M228b / P228db",
+            "CT351055",
+            "xerox",
+            "Xerox M228b / P228db print"
+          ]
+        }
+      ],
+      "Xerox DocuPrint M118w": [
+        {
+          "model": "CT202137",
+          "name": "Xerox CT202137 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "Xerox DocuPrint M118w print",
+            "xerox",
+            "CT202137",
+            "Xerox DocuPrint M118w"
+          ]
+        },
+        {
+          "model": "CT351005",
+          "name": "Xerox CT351005 Drum Unit",
+          "type": "DRUM",
+          "pages": 10000,
+          "keywords": [
+            "Xerox DocuPrint M118w",
+            "CT351005",
+            "xerox",
+            "Xerox DocuPrint M118w print"
+          ]
+        }
+      ],
+      "Xerox P355d": [
+        {
+          "model": "粉盒寿命 10000 页",
+          "name": "Xerox 粉盒寿命 10000 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "xerox",
+            "粉盒寿命 10000 页",
+            "10000",
+            "Xerox P355d print",
+            "Xerox P355d"
+          ]
+        },
+        {
+          "model": "硒鼓 CT350973",
+          "name": "Xerox 硒鼓 CT350973 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Xerox P355d",
+            "硒鼓 CT350973",
+            "xerox",
+            "Xerox P355d print"
+          ]
+        }
+      ],
+      "Xerox M355df": [
+        {
+          "model": "粉盒寿命 10000 页",
+          "name": "Xerox 粉盒寿命 10000 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "xerox",
+            "粉盒寿命 10000 页",
+            "Xerox M355df print",
+            "10000",
+            "Xerox M355df"
+          ]
+        },
+        {
+          "model": "硒鼓 CT350973",
+          "name": "Xerox 硒鼓 CT350973 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Xerox M355df",
+            "硒鼓 CT350973",
+            "xerox",
+            "Xerox M355df print"
+          ]
+        }
+      ],
+      "Xerox DocuPrint P455d": [
+        {
+          "model": "CT203274",
+          "name": "Xerox CT203274 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 25000,
+          "keywords": [
+            "Xerox DocuPrint P455d print",
+            "xerox",
+            "Xerox DocuPrint P455d",
+            "CT203274"
+          ]
+        },
+        {
+          "model": "CT351174",
+          "name": "Xerox CT351174 Drum Unit",
+          "type": "DRUM",
+          "pages": 150000,
+          "keywords": [
+            "Xerox DocuPrint P455d",
+            "CT351174",
+            "xerox",
+            "Xerox DocuPrint P455d print"
+          ]
+        }
+      ],
+      "Xerox CM228fw": [
+        {
+          "model": "3000 页；彩色 CT202407‑09",
+          "name": "Xerox 3000 页；彩色 CT202407‑09 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 2000,
+          "keywords": [
+            "xerox",
+            "3000 页；彩色 CT202407‑09",
+            "3000CT20240709",
+            "Xerox CM228fw print",
+            "Xerox CM228fw"
+          ]
+        },
+        {
+          "model": "CT351088",
+          "name": "Xerox CT351088 Drum Unit",
+          "type": "DRUM",
+          "pages": 20000,
+          "keywords": [
+            "Xerox CM228fw",
+            "CT351088",
+            "xerox",
+            "Xerox CM228fw print"
+          ]
+        }
+      ],
+      "Xerox M378d": [
+        {
+          "model": "CT203108",
+          "name": "Xerox CT203108 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12000,
+          "keywords": [
+            "CT203108",
+            "Xerox M378d print",
+            "xerox",
+            "Xerox M378d"
+          ]
+        },
+        {
+          "model": "CT351104",
+          "name": "Xerox CT351104 Drum Unit",
+          "type": "DRUM",
+          "pages": 100000,
+          "keywords": [
+            "Xerox M378d",
+            "CT351104",
+            "xerox",
+            "Xerox M378d print"
+          ]
+        }
+      ],
+      "Xerox DocuPrint P505d": [
+        {
+          "model": "CT203478",
+          "name": "Xerox CT203478 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 25000,
+          "keywords": [
+            "Xerox DocuPrint P505d print",
+            "Xerox DocuPrint P505d",
+            "CT203478",
+            "xerox"
+          ]
+        },
+        {
+          "model": "CT351214",
+          "name": "Xerox CT351214 Drum Unit",
+          "type": "DRUM",
+          "pages": 150000,
+          "keywords": [
+            "Xerox DocuPrint P505d",
+            "CT351214",
+            "xerox",
+            "Xerox DocuPrint P505d print"
+          ]
+        }
+      ],
+      "Xerox CM318z": [
+        {
+          "model": "6000 页；彩色 CT203341‑43",
+          "name": "Xerox 6000 页；彩色 CT203341‑43 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 5000,
+          "keywords": [
+            "Xerox CM318z print",
+            "6000 页；彩色 CT203341‑43",
+            "xerox",
+            "6000CT20334143",
+            "Xerox CM318z"
+          ]
+        },
+        {
+          "model": "CT351133",
+          "name": "Xerox CT351133 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Xerox CM318z",
+            "CT351133",
+            "xerox",
+            "Xerox CM318z print"
+          ]
+        }
+      ],
+      "Xerox P368d / M368d": [
+        {
+          "model": "CT203107",
+          "name": "Xerox CT203107 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12000,
+          "keywords": [
+            "CT203107",
+            "xerox",
+            "Xerox P368d / M368d print",
+            "Xerox P368d / M368d"
+          ]
+        },
+        {
+          "model": "CT351104",
+          "name": "Xerox CT351104 Drum Unit",
+          "type": "DRUM",
+          "pages": 100000,
+          "keywords": [
+            "Xerox P368d / M368d",
+            "CT351104",
+            "xerox",
+            "Xerox P368d / M368d print"
+          ]
+        }
+      ],
+      "Xerox CP318dw": [
+        {
+          "model": "6000 页；彩 CT203341‑43",
+          "name": "Xerox 6000 页；彩 CT203341‑43 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 5000,
+          "keywords": [
+            "xerox",
+            "Xerox CP318dw",
+            "6000CT20334143",
+            "Xerox CP318dw print",
+            "6000 页；彩 CT203341‑43"
+          ]
+        },
+        {
+          "model": "CT351133",
+          "name": "Xerox CT351133 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Xerox CP318dw",
+            "CT351133",
+            "xerox",
+            "Xerox CP318dw print"
+          ]
+        }
+      ],
+      "Xerox M218fw": [
+        {
+          "model": "CT202328",
+          "name": "Xerox CT202328 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2200,
+          "keywords": [
+            "Xerox M218fw print",
+            "Xerox M218fw",
+            "CT202328",
+            "xerox"
+          ]
+        },
+        {
+          "model": "CT351055",
+          "name": "Xerox CT351055 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Xerox M218fw",
+            "CT351055",
+            "xerox",
+            "Xerox M218fw print"
+          ]
+        }
+      ],
+      "Xerox DocuPrint M288dw": [
+        {
+          "model": "CT202877",
+          "name": "Xerox CT202877 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "Xerox DocuPrint M288dw print",
+            "Xerox DocuPrint M288dw",
+            "xerox",
+            "CT202877"
+          ]
+        },
+        {
+          "model": "CT351135",
+          "name": "Xerox CT351135 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Xerox DocuPrint M288dw",
+            "CT351135",
+            "xerox",
+            "Xerox DocuPrint M288dw print"
+          ]
+        }
+      ],
+      "Xerox P475AP": [
+        {
+          "model": "CT203381",
+          "name": "Xerox CT203381 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 25000,
+          "keywords": [
+            "Xerox P475AP print",
+            "Xerox P475AP",
+            "CT203381",
+            "xerox"
+          ]
+        },
+        {
+          "model": "CT351186",
+          "name": "Xerox CT351186 Drum Unit",
+          "type": "DRUM",
+          "pages": 150000,
+          "keywords": [
+            "Xerox P475AP",
+            "CT351186",
+            "xerox",
+            "Xerox P475AP print"
+          ]
+        }
+      ],
+      "Xerox CP4405d": [
+        {
+          "model": "12000 页；彩 CT202599‑601",
+          "name": "Xerox 12000 页；彩 CT202599‑601 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 9000,
+          "keywords": [
+            "xerox",
+            "Xerox CP4405d print",
+            "Xerox CP4405d",
+            "12000CT202599601",
+            "12000 页；彩 CT202599‑601"
+          ]
+        },
+        {
+          "model": "CT351097",
+          "name": "Xerox CT351097 Drum Unit",
+          "type": "DRUM",
+          "pages": 50000,
+          "keywords": [
+            "Xerox CP4405d",
+            "CT351097",
+            "xerox",
+            "Xerox CP4405d print"
+          ]
+        }
+      ]
+    },
+    "Konica Minolta": {
+      "Konica Minolta bizhub 2200P": [
+        {
+          "model": "TNP‑101",
+          "name": "Konica Minolta TNP‑101 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1200,
+          "keywords": [
+            "Konica Minolta bizhub 2200P print",
+            "TNP101",
+            "TNP‑101",
+            "Konica Minolta bizhub 2200P",
+            "konica minolta"
+          ]
+        }
+      ],
+      "Konica Minolta bizhub 2600P": [
+        {
+          "model": "TNP‑35",
+          "name": "Konica Minolta TNP‑35 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2500,
+          "keywords": [
+            "Konica Minolta bizhub 2600P",
+            "Konica Minolta bizhub 2600P print",
+            "TNP35",
+            "konica minolta",
+            "TNP‑35"
+          ]
+        },
+        {
+          "model": "IUP‑27",
+          "name": "Konica Minolta IUP‑27 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Konica Minolta bizhub 2600P",
+            "IUP‑27",
+            "konica minolta",
+            "Konica Minolta bizhub 2600P print"
+          ]
+        }
+      ],
+      "Konica Minolta bizhub 3000P": [
+        {
+          "model": "TNP‑36",
+          "name": "Konica Minolta TNP‑36 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "TNP36",
+            "Konica Minolta bizhub 3000P",
+            "konica minolta",
+            "TNP‑36",
+            "Konica Minolta bizhub 3000P print"
+          ]
+        },
+        {
+          "model": "IUP‑28",
+          "name": "Konica Minolta IUP‑28 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "Konica Minolta bizhub 3000P",
+            "IUP‑28",
+            "konica minolta",
+            "Konica Minolta bizhub 3000P print"
+          ]
+        }
+      ],
+      "Konica Minolta bizhub 3300P": [
+        {
+          "model": "粉盒寿命 4000 页",
+          "name": "Konica Minolta 粉盒寿命 4000 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "Konica Minolta bizhub 3300P",
+            "粉盒寿命 4000 页",
+            "Konica Minolta bizhub 3300P print",
+            "4000",
+            "konica minolta"
+          ]
+        },
+        {
+          "model": "硒鼓 IUP‑29",
+          "name": "Konica Minolta 硒鼓 IUP‑29 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Konica Minolta bizhub 3300P",
+            "硒鼓 IUP‑29",
+            "konica minolta",
+            "Konica Minolta bizhub 3300P print"
+          ]
+        }
+      ],
+      "Konica Minolta bizhub 4000P": [
+        {
+          "model": "粉盒寿命 12000 页",
+          "name": "Konica Minolta 粉盒寿命 12000 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "Konica Minolta bizhub 4000P print",
+            "粉盒寿命 12000 页",
+            "12000",
+            "Konica Minolta bizhub 4000P",
+            "konica minolta"
+          ]
+        },
+        {
+          "model": "硒鼓 IUP‑32",
+          "name": "Konica Minolta 硒鼓 IUP‑32 Drum Unit",
+          "type": "DRUM",
+          "pages": 0,
+          "keywords": [
+            "Konica Minolta bizhub 4000P",
+            "硒鼓 IUP‑32",
+            "konica minolta",
+            "Konica Minolta bizhub 4000P print"
+          ]
+        }
+      ],
+      "Konica Minolta bizhub 4700P": [
+        {
+          "model": "TNP‑44",
+          "name": "Konica Minolta TNP‑44 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12000,
+          "keywords": [
+            "TNP44",
+            "Konica Minolta bizhub 4700P",
+            "konica minolta",
+            "TNP‑44",
+            "Konica Minolta bizhub 4700P print"
+          ]
+        },
+        {
+          "model": "IUP‑33",
+          "name": "Konica Minolta IUP‑33 Drum Unit",
+          "type": "DRUM",
+          "pages": 60000,
+          "keywords": [
+            "Konica Minolta bizhub 4700P",
+            "IUP‑33",
+            "konica minolta",
+            "Konica Minolta bizhub 4700P print"
+          ]
+        }
+      ],
+      "Konica Minolta bizhub C3100P": [
+        {
+          "model": "IUP‑14",
+          "name": "Konica Minolta IUP‑14 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 30000,
+          "keywords": [
+            "IUP14",
+            "IUP‑14",
+            "Konica Minolta bizhub C3100P",
+            "Konica Minolta bizhub C3100P print",
+            "konica minolta"
+          ]
+        }
+      ],
+      "Konica Minolta bizhub 5000P": [
+        {
+          "model": "TNP‑46",
+          "name": "Konica Minolta TNP‑46 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 15000,
+          "keywords": [
+            "Konica Minolta bizhub 5000P print",
+            "konica minolta",
+            "TNP46",
+            "Konica Minolta bizhub 5000P",
+            "TNP‑46"
+          ]
+        },
+        {
+          "model": "IUP‑34",
+          "name": "Konica Minolta IUP‑34 Drum Unit",
+          "type": "DRUM",
+          "pages": 60000,
+          "keywords": [
+            "Konica Minolta bizhub 5000P",
+            "IUP‑34",
+            "konica minolta",
+            "Konica Minolta bizhub 5000P print"
+          ]
+        }
+      ],
+      "Konica Minolta bizhub C3300P": [
+        {
+          "model": "IUP‑15",
+          "name": "Konica Minolta IUP‑15 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 35000,
+          "keywords": [
+            "IUP15",
+            "Konica Minolta bizhub C3300P",
+            "Konica Minolta bizhub C3300P print",
+            "konica minolta",
+            "IUP‑15"
+          ]
+        }
+      ],
+      "Konica Minolta PagePro 6180MF": [
+        {
+          "model": "TNP‑26",
+          "name": "Konica Minolta TNP‑26 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1200,
+          "keywords": [
+            "Konica Minolta PagePro 6180MF print",
+            "Konica Minolta PagePro 6180MF",
+            "konica minolta",
+            "TNP26",
+            "TNP‑26"
+          ]
+        },
+        {
+          "model": "IUP‑26",
+          "name": "Konica Minolta IUP‑26 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Konica Minolta PagePro 6180MF",
+            "IUP‑26",
+            "konica minolta",
+            "Konica Minolta PagePro 6180MF print"
+          ]
+        }
+      ],
+      "Konica Minolta bizhub 4402P": [
+        {
+          "model": "TNP‑48",
+          "name": "Konica Minolta TNP‑48 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 15000,
+          "keywords": [
+            "TNP48",
+            "Konica Minolta bizhub 4402P print",
+            "Konica Minolta bizhub 4402P",
+            "konica minolta",
+            "TNP‑48"
+          ]
+        },
+        {
+          "model": "IUP‑36",
+          "name": "Konica Minolta IUP‑36 Drum Unit",
+          "type": "DRUM",
+          "pages": 60000,
+          "keywords": [
+            "Konica Minolta bizhub 4402P",
+            "IUP‑36",
+            "konica minolta",
+            "Konica Minolta bizhub 4402P print"
+          ]
+        }
+      ],
+      "Konica Minolta bizhub 3320P": [
+        {
+          "model": "TNP‑41",
+          "name": "Konica Minolta TNP‑41 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 11000,
+          "keywords": [
+            "TNP‑41",
+            "Konica Minolta bizhub 3320P",
+            "Konica Minolta bizhub 3320P print",
+            "TNP41",
+            "konica minolta"
+          ]
+        },
+        {
+          "model": "IUP‑31",
+          "name": "Konica Minolta IUP‑31 Drum Unit",
+          "type": "DRUM",
+          "pages": 60000,
+          "keywords": [
+            "Konica Minolta bizhub 3320P",
+            "IUP‑31",
+            "konica minolta",
+            "Konica Minolta bizhub 3320P print"
+          ]
+        }
+      ],
+      "Konica Minolta bizhub C4000P": [
+        {
+          "model": "IUP‑16",
+          "name": "Konica Minolta IUP‑16 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 40000,
+          "keywords": [
+            "Konica Minolta bizhub C4000P print",
+            "Konica Minolta bizhub C4000P",
+            "konica minolta",
+            "IUP‑16",
+            "IUP16"
+          ]
+        }
+      ]
+    },
+    "Ricoh": {
+      "Ricoh SP221S / SP221SF": [
+        {
+          "model": "SP221S",
+          "name": "Ricoh SP221S Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2600,
+          "keywords": [
+            "ricoh",
+            "Ricoh SP221S / SP221SF print",
+            "SP221S",
+            "Ricoh SP221S / SP221SF"
+          ]
+        }
+      ],
+      "Ricoh SP310DNw": [
+        {
+          "model": "SP310",
+          "name": "Ricoh SP310 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3500,
+          "keywords": [
+            "SP310",
+            "Ricoh SP310DNw print",
+            "ricoh",
+            "Ricoh SP310DNw"
+          ]
+        }
+      ],
+      "Ricoh SP‑4510DN": [
+        {
+          "model": "粉盒寿命 12000 页",
+          "name": "Ricoh 粉盒寿命 12000 页 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 0,
+          "keywords": [
+            "粉盒寿命 12000 页",
+            "ricoh",
+            "12000",
+            "Ricoh SP‑4510DN print",
+            "Ricoh SP‑4510DN"
+          ]
+        }
+      ],
+      "Ricoh SP‑3400N": [
+        {
+          "model": "SP3400",
+          "name": "Ricoh SP3400 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 5000,
+          "keywords": [
+            "Ricoh SP‑3400N",
+            "ricoh",
+            "Ricoh SP‑3400N print",
+            "SP3400"
+          ]
+        }
+      ],
+      "Ricoh SP‑6430DN": [
+        {
+          "model": "SP6430",
+          "name": "Ricoh SP6430 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 25000,
+          "keywords": [
+            "SP6430",
+            "Ricoh SP‑6430DN",
+            "ricoh",
+            "Ricoh SP‑6430DN print"
+          ]
+        }
+      ],
+      "Ricoh SP C250DN": [
+        {
+          "model": "SP C250 DRUM",
+          "name": "Ricoh SP C250 DRUM Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 20000,
+          "keywords": [
+            "Ricoh SP C250DN",
+            "ricoh",
+            "SP C250 DRUM",
+            "Ricoh SP C250DN print",
+            "SPC250DRUM"
+          ]
+        }
+      ],
+      "Ricoh SP‑5300DN": [
+        {
+          "model": "SP5300",
+          "name": "Ricoh SP5300 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12000,
+          "keywords": [
+            "Ricoh SP‑5300DN",
+            "SP5300",
+            "ricoh",
+            "Ricoh SP‑5300DN print"
+          ]
+        }
+      ],
+      "Ricoh SP C360DNw": [
+        {
+          "model": "SP‑C360 DRUM",
+          "name": "Ricoh SP‑C360 DRUM Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 30000,
+          "keywords": [
+            "ricoh",
+            "Ricoh SP C360DNw",
+            "SPC360DRUM",
+            "SP‑C360 DRUM",
+            "Ricoh SP C360DNw print"
+          ]
+        }
+      ],
+      "Ricoh SP‑220S": [
+        {
+          "model": "SP220",
+          "name": "Ricoh SP220 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2600,
+          "keywords": [
+            "ricoh",
+            "Ricoh SP‑220S print",
+            "Ricoh SP‑220S",
+            "SP220"
+          ]
+        }
+      ],
+      "Ricoh SP‑4510SF": [
+        {
+          "model": "SP4500H",
+          "name": "Ricoh SP4500H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 10000,
+          "keywords": [
+            "ricoh",
+            "Ricoh SP‑4510SF print",
+            "SP4500H",
+            "Ricoh SP‑4510SF"
+          ]
+        },
+        {
+          "model": "SP4500 DRUM",
+          "name": "Ricoh SP4500 DRUM Drum Unit",
+          "type": "DRUM",
+          "pages": 20000,
+          "keywords": [
+            "Ricoh SP‑4510SF",
+            "SP4500 DRUM",
+            "ricoh",
+            "Ricoh SP‑4510SF print"
+          ]
+        }
+      ],
+      "Ricoh SP C840DN": [
+        {
+          "model": "SP C840 DRUM",
+          "name": "Ricoh SP C840 DRUM Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 80000,
+          "keywords": [
+            "Ricoh SP C840DN print",
+            "ricoh",
+            "Ricoh SP C840DN",
+            "SP C840 DRUM",
+            "SPC840DRUM"
+          ]
+        }
+      ],
+      "Ricoh P310": [
+        {
+          "model": "SP‑330L",
+          "name": "Ricoh SP‑330L Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3500,
+          "keywords": [
+            "SP‑330L",
+            "Ricoh P310 print",
+            "ricoh",
+            "Ricoh P310",
+            "SP330L"
+          ]
+        }
+      ],
+      "Ricoh SP‑3610SF": [
+        {
+          "model": "SP3600",
+          "name": "Ricoh SP3600 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 7000,
+          "keywords": [
+            "ricoh",
+            "Ricoh SP‑3610SF print",
+            "Ricoh SP‑3610SF",
+            "SP3600"
+          ]
+        }
+      ],
+      "Ricoh SP C261SFNw": [
+        {
+          "model": "SP‑C261 DRUM",
+          "name": "Ricoh SP‑C261 DRUM Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 20000,
+          "keywords": [
+            "SPC261DRUM",
+            "SP‑C261 DRUM",
+            "Ricoh SP C261SFNw",
+            "ricoh",
+            "Ricoh SP C261SFNw print"
+          ]
+        }
+      ]
+    },
+    "OKI": {
+      "OKI B431dn": [
+        {
+          "model": "44574701",
+          "name": "OKI 44574701 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 7000,
+          "keywords": [
+            "OKI B431dn print",
+            "44574701",
+            "OKI B431dn",
+            "oki"
+          ]
+        },
+        {
+          "model": "44564302",
+          "name": "OKI 44564302 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "OKI B431dn",
+            "44564302",
+            "oki",
+            "OKI B431dn print"
+          ]
+        }
+      ],
+      "OKI C331dn": [
+        {
+          "model": "44968301‑04",
+          "name": "OKI 44968301‑04 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 20000,
+          "keywords": [
+            "44968301‑04",
+            "oki",
+            "4496830104",
+            "OKI C331dn print",
+            "OKI C331dn"
+          ]
+        }
+      ],
+      "OKI B820dn": [
+        {
+          "model": "44708401",
+          "name": "OKI 44708401 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 15000,
+          "keywords": [
+            "44708401",
+            "OKI B820dn print",
+            "oki",
+            "OKI B820dn"
+          ]
+        },
+        {
+          "model": "44708502",
+          "name": "OKI 44708502 Drum Unit",
+          "type": "DRUM",
+          "pages": 40000,
+          "keywords": [
+            "OKI B820dn",
+            "44708502",
+            "oki",
+            "OKI B820dn print"
+          ]
+        }
+      ],
+      "OKI C712n": [
+        {
+          "model": "11000 页；彩 46507649‑51",
+          "name": "OKI 11000 页；彩 46507649‑51 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 11500,
+          "keywords": [
+            "11000 页；彩 46507649‑51",
+            "110004650764951",
+            "oki",
+            "OKI C712n",
+            "OKI C712n print"
+          ]
+        },
+        {
+          "model": "46507412",
+          "name": "OKI 46507412 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "OKI C712n",
+            "46507412",
+            "oki",
+            "OKI C712n print"
+          ]
+        }
+      ],
+      "OKI B412dn": [
+        {
+          "model": "44992402",
+          "name": "OKI 44992402 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 7000,
+          "keywords": [
+            "44992402",
+            "OKI B412dn print",
+            "oki",
+            "OKI B412dn"
+          ]
+        },
+        {
+          "model": "44993401",
+          "name": "OKI 44993401 Drum Unit",
+          "type": "DRUM",
+          "pages": 30000,
+          "keywords": [
+            "OKI B412dn",
+            "44993401",
+            "oki",
+            "OKI B412dn print"
+          ]
+        }
+      ],
+      "OKI C532dn": [
+        {
+          "model": "46483801‑04",
+          "name": "OKI 46483801‑04 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 30000,
+          "keywords": [
+            "OKI C532dn print",
+            "oki",
+            "46483801‑04",
+            "OKI C532dn",
+            "4648380104"
+          ]
+        }
+      ],
+      "OKI B512dn": [
+        {
+          "model": "45808202",
+          "name": "OKI 45808202 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12000,
+          "keywords": [
+            "OKI B512dn",
+            "OKI B512dn print",
+            "45808202",
+            "oki"
+          ]
+        },
+        {
+          "model": "45808301",
+          "name": "OKI 45808301 Drum Unit",
+          "type": "DRUM",
+          "pages": 40000,
+          "keywords": [
+            "OKI B512dn",
+            "45808301",
+            "oki",
+            "OKI B512dn print"
+          ]
+        }
+      ],
+      "OKI C612n": [
+        {
+          "model": "46358501‑04",
+          "name": "OKI 46358501‑04 Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 30000,
+          "keywords": [
+            "4635850104",
+            "OKI C612n print",
+            "oki",
+            "OKI C612n",
+            "46358501‑04"
+          ]
+        }
+      ]
+    },
+    "Kyocera": {
+      "Kyocera FS‑1040": [
+        {
+          "model": "TK‑1113",
+          "name": "Kyocera TK‑1113 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 2500,
+          "keywords": [
+            "TK1113",
+            "TK‑1113",
+            "Kyocera FS‑1040",
+            "Kyocera FS‑1040 print",
+            "kyocera"
+          ]
+        },
+        {
+          "model": "DK‑1110",
+          "name": "Kyocera DK‑1110 Drum Unit",
+          "type": "DRUM",
+          "pages": 100000,
+          "keywords": [
+            "Kyocera FS‑1040",
+            "DK‑1110",
+            "kyocera",
+            "Kyocera FS‑1040 print"
+          ]
+        }
+      ],
+      "Kyocera FS‑2100DN": [
+        {
+          "model": "TK‑3103",
+          "name": "Kyocera TK‑3103 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12500,
+          "keywords": [
+            "Kyocera FS‑2100DN print",
+            "TK3103",
+            "TK‑3103",
+            "Kyocera FS‑2100DN",
+            "kyocera"
+          ]
+        },
+        {
+          "model": "DK‑3100",
+          "name": "Kyocera DK‑3100 Drum Unit",
+          "type": "DRUM",
+          "pages": 300000,
+          "keywords": [
+            "Kyocera FS‑2100DN",
+            "DK‑3100",
+            "kyocera",
+            "Kyocera FS‑2100DN print"
+          ]
+        }
+      ],
+      "Kyocera FS‑1020MFP / M1520h": [
+        {
+          "model": "TK‑1003",
+          "name": "Kyocera TK‑1003 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1200,
+          "keywords": [
+            "TK1003",
+            "Kyocera FS‑1020MFP / M1520h print",
+            "Kyocera FS‑1020MFP / M1520h",
+            "kyocera",
+            "TK‑1003"
+          ]
+        },
+        {
+          "model": "DK‑1110",
+          "name": "Kyocera DK‑1110 Drum Unit",
+          "type": "DRUM",
+          "pages": 100000,
+          "keywords": [
+            "Kyocera FS‑1020MFP / M1520h",
+            "DK‑1110",
+            "kyocera",
+            "Kyocera FS‑1020MFP / M1520h print"
+          ]
+        }
+      ],
+      "Kyocera FS‑1060DN / P1025d": [
+        {
+          "model": "TK‑1123",
+          "name": "Kyocera TK‑1123 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "TK1123",
+            "Kyocera FS‑1060DN / P1025d print",
+            "TK‑1123",
+            "kyocera",
+            "Kyocera FS‑1060DN / P1025d"
+          ]
+        },
+        {
+          "model": "DK‑1120",
+          "name": "Kyocera DK‑1120 Drum Unit",
+          "type": "DRUM",
+          "pages": 100000,
+          "keywords": [
+            "Kyocera FS‑1060DN / P1025d",
+            "DK‑1120",
+            "kyocera",
+            "Kyocera FS‑1060DN / P1025d print"
+          ]
+        }
+      ],
+      "Kyocera M2040dn": [
+        {
+          "model": "TK‑1173",
+          "name": "Kyocera TK‑1173 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 7200,
+          "keywords": [
+            "TK‑1173",
+            "TK1173",
+            "Kyocera M2040dn",
+            "Kyocera M2040dn print",
+            "kyocera"
+          ]
+        },
+        {
+          "model": "DK‑1170",
+          "name": "Kyocera DK‑1170 Drum Unit",
+          "type": "DRUM",
+          "pages": 300000,
+          "keywords": [
+            "Kyocera M2040dn",
+            "DK‑1170",
+            "kyocera",
+            "Kyocera M2040dn print"
+          ]
+        }
+      ],
+      "Kyocera ECOSYS P3045dn": [
+        {
+          "model": "TK‑3163",
+          "name": "Kyocera TK‑3163 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12500,
+          "keywords": [
+            "TK‑3163",
+            "Kyocera ECOSYS P3045dn",
+            "Kyocera ECOSYS P3045dn print",
+            "TK3163",
+            "kyocera"
+          ]
+        },
+        {
+          "model": "DK‑3160",
+          "name": "Kyocera DK‑3160 Drum Unit",
+          "type": "DRUM",
+          "pages": 300000,
+          "keywords": [
+            "Kyocera ECOSYS P3045dn",
+            "DK‑3160",
+            "kyocera",
+            "Kyocera ECOSYS P3045dn print"
+          ]
+        }
+      ],
+      "Kyocera M2135dn": [
+        {
+          "model": "TK‑1183",
+          "name": "Kyocera TK‑1183 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 7200,
+          "keywords": [
+            "Kyocera M2135dn",
+            "TK1183",
+            "Kyocera M2135dn print",
+            "kyocera",
+            "TK‑1183"
+          ]
+        },
+        {
+          "model": "DK‑1180",
+          "name": "Kyocera DK‑1180 Drum Unit",
+          "type": "DRUM",
+          "pages": 300000,
+          "keywords": [
+            "Kyocera M2135dn",
+            "DK‑1180",
+            "kyocera",
+            "Kyocera M2135dn print"
+          ]
+        }
+      ],
+      "Kyocera FS‑1320D": [
+        {
+          "model": "TK‑1373",
+          "name": "Kyocera TK‑1373 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 7200,
+          "keywords": [
+            "Kyocera FS‑1320D",
+            "TK‑1373",
+            "kyocera",
+            "TK1373",
+            "Kyocera FS‑1320D print"
+          ]
+        },
+        {
+          "model": "DK‑1370",
+          "name": "Kyocera DK‑1370 Drum Unit",
+          "type": "DRUM",
+          "pages": 100000,
+          "keywords": [
+            "Kyocera FS‑1320D",
+            "DK‑1370",
+            "kyocera",
+            "Kyocera FS‑1320D print"
+          ]
+        }
+      ]
+    },
+    "Aurora": {
+      "Aurora AD220MC / AD220MNF": [
+        {
+          "model": "ADDT‑220",
+          "name": "Aurora ADDT‑220 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1600,
+          "keywords": [
+            "aurora",
+            "ADDT220",
+            "Aurora AD220MC / AD220MNF print",
+            "ADDT‑220",
+            "Aurora AD220MC / AD220MNF"
+          ]
+        }
+      ],
+      "Aurora AD310MC": [
+        {
+          "model": "ADDT‑310",
+          "name": "Aurora ADDT‑310 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 1500,
+          "keywords": [
+            "aurora",
+            "Aurora AD310MC print",
+            "Aurora AD310MC",
+            "ADDT‑310",
+            "ADDT310"
+          ]
+        },
+        {
+          "model": "ADDU‑310",
+          "name": "Aurora ADDU‑310 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Aurora AD310MC",
+            "ADDU‑310",
+            "aurora",
+            "Aurora AD310MC print"
+          ]
+        }
+      ],
+      "Aurora AD330MWC": [
+        {
+          "model": "ADDT‑310H",
+          "name": "Aurora ADDT‑310H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "aurora",
+            "Aurora AD330MWC print",
+            "Aurora AD330MWC",
+            "ADDT310H",
+            "ADDT‑310H"
+          ]
+        },
+        {
+          "model": "ADDU‑310",
+          "name": "Aurora ADDU‑310 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Aurora AD330MWC",
+            "ADDU‑310",
+            "aurora",
+            "Aurora AD330MWC print"
+          ]
+        }
+      ],
+      "Aurora ADC260PW": [
+        {
+          "model": "ADDU‑260KCMY",
+          "name": "Aurora ADDU‑260KCMY Color Toner",
+          "type": "TONER_COLOR",
+          "pages": 20000,
+          "keywords": [
+            "aurora",
+            "Aurora ADC260PW",
+            "ADDU‑260KCMY",
+            "Aurora ADC260PW print",
+            "ADDU260KCMY"
+          ]
+        }
+      ],
+      "Aurora AD330PDN": [
+        {
+          "model": "ADDT‑330",
+          "name": "Aurora ADDT‑330 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 3000,
+          "keywords": [
+            "aurora",
+            "ADDT‑330",
+            "ADDT330",
+            "Aurora AD330PDN",
+            "Aurora AD330PDN print"
+          ]
+        },
+        {
+          "model": "ADDU‑330",
+          "name": "Aurora ADDU‑330 Drum Unit",
+          "type": "DRUM",
+          "pages": 12000,
+          "keywords": [
+            "Aurora AD330PDN",
+            "ADDU‑330",
+            "aurora",
+            "Aurora AD330PDN print"
+          ]
+        }
+      ],
+      "Aurora AD400MNF": [
+        {
+          "model": "ADDT‑400H",
+          "name": "Aurora ADDT‑400H Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 12000,
+          "keywords": [
+            "aurora",
+            "Aurora AD400MNF print",
+            "ADDT‑400H",
+            "ADDT400H",
+            "Aurora AD400MNF"
+          ]
+        },
+        {
+          "model": "ADDU‑400",
+          "name": "Aurora ADDU‑400 Drum Unit",
+          "type": "DRUM",
+          "pages": 60000,
+          "keywords": [
+            "Aurora AD400MNF",
+            "ADDU‑400",
+            "aurora",
+            "Aurora AD400MNF print"
+          ]
+        }
+      ]
+    },
+    "Lexmark": {
+      "Lexmark MS821dn": [
+        {
+          "model": "58D0H00",
+          "name": "Lexmark 58D0H00 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 7500,
+          "keywords": [
+            "Lexmark MS821dn print",
+            "Lexmark MS821dn",
+            "lexmark",
+            "58D0H00"
+          ]
+        },
+        {
+          "model": "58D0Z00",
+          "name": "Lexmark 58D0Z00 Drum Unit",
+          "type": "DRUM",
+          "pages": 150000,
+          "keywords": [
+            "Lexmark MS821dn",
+            "58D0Z00",
+            "lexmark",
+            "Lexmark MS821dn print"
+          ]
+        }
+      ],
+      "Lexmark MX421ade": [
+        {
+          "model": "56F0H00",
+          "name": "Lexmark 56F0H00 Black Toner",
+          "type": "TONER_BLACK",
+          "pages": 10000,
+          "keywords": [
+            "Lexmark MX421ade print",
+            "56F0H00",
+            "Lexmark MX421ade",
+            "lexmark"
+          ]
+        },
+        {
+          "model": "56F0Z00",
+          "name": "Lexmark 56F0Z00 Drum Unit",
+          "type": "DRUM",
+          "pages": 150000,
+          "keywords": [
+            "Lexmark MX421ade",
+            "56F0Z00",
+            "lexmark",
+            "Lexmark MX421ade print"
+          ]
+        }
+      ]
+    }
+  },
+  "default": {
+    "TONER_BLACK": {
+      "pages": 1500,
+      "name": "Standard Black Toner"
+    },
+    "TONER_COLOR": {
+      "pages": 1200,
+      "name": "Standard Color Toner"
+    },
+    "DRUM": {
+      "pages": 12000,
+      "name": "Standard Drum Unit"
+    }
+  }
+}

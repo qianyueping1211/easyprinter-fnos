@@ -1,0 +1,152 @@
+{% extends "printers_core.html" %}
+
+{#
+  Keep the proven printer-management template in printers_core.html.
+  This presentation layer removes duplicated cross-page sections and clarifies
+  the difference between a CUPS submission smoke test and two-stage physical
+  verification.
+#}
+{% block extra_js %}
+{{ super() }}
+<script>
+(function () {
+  function escapeHtml(s) {
+    var div=document.createElement('div');
+    div.appendChild(document.createTextNode(String(s||'')));
+    return div.innerHTML;
+  }
+
+  function confirmPhysical(printerName, bundleId, cupsJobId, correct, button, status) {
+    button.disabled=true;
+    status.querySelectorAll('button').forEach(function(b){ b.disabled=true; });
+    fetch('/api/printers/' + encodeURIComponent(printerName) + '/driver-verify/confirm', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({bundle_id:bundleId,cups_job_id:cupsJobId,correct:correct})
+    }).then(function(r){
+      return r.json().then(function(data){return {ok:r.ok,data:data};});
+    }).then(function(res){
+      var d=res.data||{};
+      if (res.ok && d.success && d.queue_print_verified) {
+        if (d.bundle_print_verified && d.state==='PRINT_VERIFIED') {
+          status.innerHTML='<span style="color:#16a34a;">✓ PRINT_VERIFIED：'+escapeHtml(d.message||'物理输出已确认正确')+'</span>';
+          button.textContent='✅ 真实打印验证通过';
+        } else {
+          status.innerHTML='<span style="color:#16a34a;">✓ 当前队列已通过真实打印验证：'+escapeHtml(d.message||'该 bundle 仍有其他队列待验证')+'</span>';
+          button.textContent='✅ 当前队列验证通过';
+        }
+      } else {
+        status.innerHTML='<span style="color:#dc2626;">✗ '+escapeHtml(d.error_code||'DRIVER_PHYSICAL_OUTPUT_FAILED')+'：'+escapeHtml(d.message||'物理输出未通过')+'</span>';
+        button.textContent='✅ EasyPrinter真实打印测试';
+      }
+      button.disabled=false;
+    }).catch(function(err){
+      status.innerHTML='<span style="color:#dc2626;">✗ 确认请求失败：'+escapeHtml(err.message)+'</span>';
+      button.disabled=false;
+      button.textContent='✅ EasyPrinter真实打印测试';
+    });
+  }
+
+  function showPhysicalConfirmation(printerName, d, button, status) {
+    var bundleId=d.driver_bundle_id||'';
+    var cupsJobId=Number(d.cups_job_id||0);
+    status.innerHTML=''
+      +'<div style="padding:10px 12px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.08);">'
+      +'<div style="font-weight:600;color:#b45309;margin-bottom:6px;">CUPS 已 completed，等待实际纸张确认</div>'
+      +'<div style="margin-bottom:8px;">请检查：中文、英文、黑色文字、矩形/交叉线/圆形均正确；没有空白、乱码、缺页或额外页。</div>'
+      +'<button type="button" class="btn btn-primary btn-sm js-physical-ok">✓ 验证页打印正确</button> '
+      +'<button type="button" class="btn btn-default btn-sm js-physical-fail">✗ 验证页有问题</button>'
+      +'</div>';
+    var ok=status.querySelector('.js-physical-ok');
+    var fail=status.querySelector('.js-physical-fail');
+    if (ok) ok.addEventListener('click',function(){confirmPhysical(printerName,bundleId,cupsJobId,true,button,status);});
+    if (fail) fail.addEventListener('click',function(){confirmPhysical(printerName,bundleId,cupsJobId,false,button,status);});
+    button.textContent='⏳ 等待纸张确认';
+    button.disabled=false;
+  }
+
+  function verifyRealPrint(printerName, button, status) {
+    if (!window.confirm('这会通过 EasyPrinter 实际 PDF 打印链打印 1 张 A4 验证页。CUPS completed 后还必须人工确认纸张内容正确，才会进入 PRINT_VERIFIED。继续吗？')) return;
+    button.disabled=true;
+    button.textContent='⏳ 真实打印验证中...';
+    status.textContent='正在生成标准 PDF，并通过 PrintEngine 提交...';
+    fetch('/api/printers/' + encodeURIComponent(printerName) + '/driver-verify', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'}
+    }).then(function(r){
+      return r.json().then(function(data){return {ok:r.ok,data:data};});
+    }).then(function(res){
+      var d=res.data||{};
+      if (res.ok && d.success && d.state==='PENDING_PHYSICAL_CONFIRMATION') {
+        showPhysicalConfirmation(printerName,d,button,status);
+      } else if (res.ok && d.success && d.state==='PRINT_VERIFIED') {
+        // Defensive compatibility only. The current backend never promotes a
+        // CUPS-completed job directly to PRINT_VERIFIED.
+        status.innerHTML='<span style="color:#16a34a;">✓ PRINT_VERIFIED：'+escapeHtml(d.message||'验证通过')+'</span>';
+        button.textContent='✅ 真实打印验证通过';
+        button.disabled=false;
+      } else {
+        status.innerHTML='<span style="color:#dc2626;">✗ '+escapeHtml(d.error_code||'DRIVER_PRINT_VERIFY_FAILED')+'：'+escapeHtml(d.message||'验证失败')+'</span>';
+        button.textContent='✅ EasyPrinter真实打印测试';
+        button.disabled=false;
+      }
+    }).catch(function(err){
+      status.innerHTML='<span style="color:#dc2626;">✗ 请求失败：'+escapeHtml(err.message)+'</span>';
+      button.disabled=false;
+      button.textContent='✅ EasyPrinter真实打印测试';
+    });
+  }
+
+  document.querySelectorAll('.card').forEach(function(card){
+    var title=card.querySelector('.card-title');
+    if (!title) return;
+    var text=(title.textContent||'').trim();
+    if (text.indexOf('厂商驱动导入')>=0 || text.indexOf('Windows/Mac 客户端')>=0) card.remove();
+  });
+
+  document.querySelectorAll('.printer-card').forEach(function(card){
+    var actions=card.querySelector('.printer-actions');
+    if (!actions) return;
+    var basicForm=null;
+    actions.querySelectorAll('form').forEach(function(form){
+      if ((form.getAttribute('action')||'').indexOf('/test')>=0) basicForm=form;
+    });
+    if (!basicForm) return;
+    var action=basicForm.getAttribute('action')||'';
+    var match=action.match(/\/printers\/(.+)\/test$/);
+    if (!match) return;
+    var printerName='';
+    try { printerName=decodeURIComponent(match[1]); } catch(e) { printerName=match[1]; }
+
+    var basicBtn=basicForm.querySelector('button');
+    if (basicBtn) {
+      basicBtn.textContent='🧪 CUPS基础连接测试';
+      basicBtn.classList.remove('btn-primary');
+      basicBtn.classList.add('btn-default');
+      basicBtn.title='只确认 CUPS 基础测试页已提交，不代表 EasyPrinter 实际 PDF 打印链和物理输出已验证';
+    }
+
+    var verifyBtn=document.createElement('button');
+    verifyBtn.type='button';
+    verifyBtn.className='btn btn-primary btn-sm';
+    verifyBtn.textContent='✅ EasyPrinter真实打印测试';
+    verifyBtn.title='先等待 CUPS completed，再由用户确认实际纸张正确；当前队列两阶段都通过才记录队列 proof；共享 bundle 只有所有绑定队列都通过才是 PRINT_VERIFIED';
+    var status=document.createElement('div');
+    status.style.cssText='width:100%;font-size:12px;margin-top:6px;line-height:1.5;color:var(--text-secondary);';
+    verifyBtn.addEventListener('click',function(){verifyRealPrint(printerName,verifyBtn,status);});
+    actions.appendChild(verifyBtn);
+    actions.parentElement.appendChild(status);
+  });
+
+  var select=document.getElementById('ppd_select');
+  if (select) {
+    Array.prototype.forEach.call(select.options,function(option){
+      var value=option.value||'';
+      if (value.indexOf('vendor-custom/')>=0) {
+        option.textContent='厂商自定义 · 已验证 · '+value;
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

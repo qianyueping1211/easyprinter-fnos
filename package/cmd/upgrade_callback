@@ -1,0 +1,21 @@
+#!/bin/bash
+APP_NAME="easyprinter"
+SHARES_BASE="/var/apps/${APP_NAME}/shares/${APP_NAME}"
+mkdir -p "${SHARES_BASE}/data" "${SHARES_BASE}/cups" "${SHARES_BASE}/fonts"
+chmod 755 "${SHARES_BASE}/fonts" 2>/dev/null || true
+
+# Re-arm only from the stable installed lifecycle script. The upgrade callback
+# itself may run from appcenter-downloads; a sibling staging main must never be
+# promoted into the persistent host-updater daemon.
+# Apply the package's scoped mobile CSS mount during install/upgrade.
+# Compose recreates only this service if the mount configuration changed.
+PACKAGE_COMPOSE="/var/apps/easyprinter/target/easyprinter/docker-compose.yaml"
+if [ -f "$PACKAGE_COMPOSE" ]; then
+    docker compose -p easyprinter -f "$PACKAGE_COMPOSE" up -d --no-deps easyprinter || exit 1
+fi
+
+MAIN_SCRIPT="/var/apps/${APP_NAME}/cmd/main"
+if [ -f "$MAIN_SCRIPT" ]; then
+    /bin/bash "$MAIN_SCRIPT" start >/dev/null 2>&1 || true
+fi
+exit 0

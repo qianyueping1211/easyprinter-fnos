@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}运行日志 - EasyPrinter 易打印{% endblock %}
+{% block page_title %}运行日志{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <div class="page-title">运行日志</div>
+    <div class="page-subtitle">用于排查 EasyPrinter、CUPS、驱动与网络运行问题；打印任务历史请在“打印任务”页面查看。</div>
+  </div>
+  <a class="btn btn-default" href="{{ url_for('download_logs', source=log_source) }}">下载当前日志</a>
+</div>
+
+<div class="card">
+  <div class="log-toolbar">
+    <div class="log-source-tabs">
+      <a class="btn btn-sm {{ 'btn-primary' if log_source == 'app' else 'btn-default' }}" href="{{ url_for('logs_page', source='app') }}">EasyPrinter</a>
+      <a class="btn btn-sm {{ 'btn-primary' if log_source == 'cups' else 'btn-default' }}" href="{{ url_for('logs_page', source='cups') }}">CUPS 错误</a>
+      <a class="btn btn-sm {{ 'btn-primary' if log_source == 'cups_access' else 'btn-default' }}" href="{{ url_for('logs_page', source='cups_access') }}">CUPS 访问</a>
+    </div>
+    <form method="get" style="display:flex;gap:8px;align-items:center;flex:1;flex-wrap:wrap;">
+      <input type="hidden" name="source" value="{{ log_source }}">
+      {% if log_source == 'app' %}
+      <select class="form-select" name="level" style="width:130px;">
+        <option value="">全部级别</option>
+        {% for lv in ['DEBUG','INFO','WARNING','ERROR','CRITICAL'] %}<option value="{{ lv }}" {% if level == lv %}selected{% endif %}>{{ lv }}</option>{% endfor %}
+      </select>
+      {% endif %}
+      <input class="form-input log-search" name="q" value="{{ keyword }}" placeholder="搜索错误、模块、打印机或关键字">
+      <button class="btn btn-default btn-sm" type="submit">筛选</button>
+      <a class="btn btn-default btn-sm" href="{{ url_for('logs_page', source=log_source) }}">清除筛选</a>
+      <button class="btn btn-primary btn-sm" type="button" onclick="location.reload()">刷新</button>
+    </form>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px;color:var(--text-secondary);font-size:12px;">
+    <span>{{ source_label }} · 当前显示 {{ lines|length }} 行</span>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="autoRefresh"> 10 秒自动刷新</label>
+  </div>
+
+  <div class="runtime-log" id="runtimeLog">{% if lines %}{% for line in lines %}{{ line }}
+{% endfor %}{% else %}<span class="empty-log">暂无日志内容。</span>{% endif %}</div>
+</div>
+
+<div class="info-banner">
+  <div class="info-banner-icon">i</div>
+  <div><strong>日志与打印记录已分离</strong><div>本页只展示服务运行与 CUPS 诊断信息；文件名、任务状态、来源、完成时间等打印历史统一在“打印任务”页面管理。</div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const logBox=document.getElementById('runtimeLog');if(logBox)logBox.scrollTop=logBox.scrollHeight;
+const auto=document.getElementById('autoRefresh');let timer=null;const saved=localStorage.getItem('easyprinter_log_autorefresh')==='1';auto.checked=saved;
+function applyAuto(){if(timer){clearInterval(timer);timer=null;}localStorage.setItem('easyprinter_log_autorefresh',auto.checked?'1':'0');if(auto.checked)timer=setInterval(()=>location.reload(),10000);}
+auto.addEventListener('change',applyAuto);applyAuto();
+</script>
+{% endblock %}

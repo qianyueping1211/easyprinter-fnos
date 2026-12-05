@@ -1,0 +1,12 @@
+{
+    "defaults":
+    {
+        "run-as": "root"
+    },
+    "username": "docker-easyprinter",
+    "groupname": "docker-easyprinter",
+    "extra-privileges": [
+        "PRIV_NET_ADMIN",
+        "PRIV_SYS_ADMIN"
+    ]
+}

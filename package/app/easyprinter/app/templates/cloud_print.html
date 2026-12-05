@@ -1,0 +1,401 @@
+{% extends "cloud_print_core.html" %}
+
+{#
+  The original cloud account/login/payment/order implementation is preserved in
+  cloud_print_core.html.  This presentation layer only compresses the physical
+  printer table into a cloud-sync summary; printer management remains on the
+  dedicated 打印机 page.
+#}
+{% block extra_js %}
+{{ super() }}
+<style>
+.cloud-access-panel{margin-top:16px;padding-top:16px;border-top:1px solid var(--border-color)}
+.cloud-access-block{padding:14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-secondary)}
+.cloud-access-block+.cloud-access-block{margin-top:12px}
+.cloud-access-title{font-weight:700;color:var(--text-primary);margin-bottom:8px}
+.cloud-link-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.cloud-link-input{width:100%;min-width:0;font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:12px}
+.cloud-access-hint{margin-top:8px;font-size:12px;color:var(--text-secondary);line-height:1.55}
+.miniapp-entry{display:flex;align-items:center;gap:18px}
+.miniapp-qr{width:132px;height:132px;flex:0 0 132px;object-fit:contain;padding:6px;border:1px solid #e5e7eb;border-radius:12px;background:#fff}
+.miniapp-copy{min-width:0}
+.miniapp-copy strong{display:block;margin-bottom:6px;color:var(--text-primary)}
+.miniapp-copy span{display:block;color:var(--text-secondary);font-size:13px;line-height:1.65}
+.miniapp-qr-error{display:none;width:132px;min-height:132px;flex:0 0 132px;align-items:center;justify-content:center;text-align:center;padding:10px;border:1px dashed var(--border-color);border-radius:12px;color:var(--text-secondary);font-size:12px;background:var(--bg-card)}
+@media(max-width:720px){.cloud-link-tools{grid-template-columns:1fr 1fr}.cloud-link-input{grid-column:1/-1}.miniapp-entry{align-items:flex-start}.miniapp-qr,.miniapp-qr-error{width:112px;height:112px;min-height:112px;flex-basis:112px}}
+@media(max-width:480px){.miniapp-entry{flex-direction:column}.miniapp-qr,.miniapp-qr-error{width:132px;height:132px;min-height:132px;flex-basis:132px}}
+</style>
+<script>
+(function () {
+    var targetCard = null;
+    document.querySelectorAll('.card-title').forEach(function (title) {
+        if ((title.textContent || '').trim() === '已同步打印机') {
+            targetCard = title.closest('.card');
+            title.textContent = '云端打印机同步';
+        }
+    });
+    if (!targetCard) return;
+
+    var rows = Array.prototype.slice.call(targetCard.querySelectorAll('tbody tr'));
+    var defaultName = '';
+    rows.forEach(function (row) {
+        var cells = row.querySelectorAll('td');
+        if (cells.length >= 3 && (cells[2].textContent || '').trim() === '是') {
+            defaultName = (cells[0].textContent || '').trim();
+        }
+    });
+
+    Array.prototype.slice.call(targetCard.children).forEach(function (child) {
+        if (!child.classList.contains('card-header')) child.remove();
+    });
+
+    var summary = document.createElement('div');
+    summary.style.cssText = 'padding:4px 0 2px;line-height:1.8;color:var(--text-secondary);font-size:13px;';
+    var first = document.createElement('div');
+    first.textContent = '当前云端已同步 ' + rows.length + ' 台实体打印机' +
+        (defaultName ? ' · 默认打印机：' + defaultName : '') + '。';
+    var second = document.createElement('div');
+    second.textContent = '打印机添加、删除、测试页、驱动和耗材统一在“打印机”页面管理。';
+    var link = document.createElement('a');
+    link.className = 'btn btn-default btn-sm';
+    link.href = '/printers';
+    link.textContent = '查看打印机';
+    link.style.marginTop = '10px';
+    summary.appendChild(first);
+    summary.appendChild(second);
+    summary.appendChild(link);
+    targetCard.appendChild(summary);
+})();
+
+(function () {
+    var originalRenderBinding = window.renderBinding;
+    var bindingText = document.getElementById('bindingText');
+    var bindingBanner = document.getElementById('bindingBanner');
+    var retryButton = document.getElementById('retryBindBtn');
+    var qrStatus = document.getElementById('qrStatus');
+    var smsStatus = document.getElementById('smsStatus');
+    var planName = document.getElementById('planName');
+    var deviceLimitMax = 0;
+    var qrLimitDetected = false;
+    var smsLimitDetected = false;
+
+    function planLabel() {
+        var value = planName ? (planName.textContent || '').trim() : '';
+        return value && value !== '-' ? value : '当前套餐';
+    }
+
+    function limitMessage() {
+        var suffix = deviceLimitMax > 0 ? '（最多可绑定 ' + deviceLimitMax + ' 台设备）' : '';
+        return planLabel() + '设备数量已达上限' + suffix + '。请先在“我的设备”解绑一台后再绑定此飞牛 NAS，或升级到支持更多设备的套餐。';
+    }
+
+    function isDeviceLimitText(value) {
+        return /DEVICE_LIMIT_REACHED|Device limit reached/i.test(String(value || ''));
+    }
+
+    function renderTransientLimitStatuses() {
+        if (qrLimitDetected && qrStatus) {
+            qrStatus.textContent = '账号登录成功，但' + limitMessage();
+            qrStatus.className = 'status-line error-text';
+        }
+        if (smsLimitDetected && smsStatus) {
+            smsStatus.textContent = '账号登录成功，但' + limitMessage();
+            smsStatus.className = 'status-line error-text';
+        }
+    }
+
+    if (typeof originalRenderBinding === 'function') {
+        window.renderBinding = function (binding) {
+            var data = binding || {};
+            if (String(data.error_code || '').toUpperCase() === 'DEVICE_LIMIT_REACHED') {
+                var max = Number(data.data && data.data.max_devices || 0);
+                if (max > 0) deviceLimitMax = max;
+                if (bindingBanner) bindingBanner.className = 'binding-banner error';
+                if (bindingText) bindingText.textContent = limitMessage();
+                if (retryButton) retryButton.style.display = 'none';
+                renderTransientLimitStatuses();
+                return;
+            }
+            return originalRenderBinding(binding);
+        };
+    }
+
+    function watchStatus(node, kind) {
+        if (!node) return;
+        function normalize() {
+            if (!isDeviceLimitText(node.textContent)) return;
+            if (kind === 'qr') qrLimitDetected = true;
+            if (kind === 'sms') smsLimitDetected = true;
+            renderTransientLimitStatuses();
+        }
+        normalize();
+        new MutationObserver(normalize).observe(node, {
+            childList: true,
+            characterData: true,
+            subtree: true
+        });
+    }
+
+    if (bindingText && isDeviceLimitText(bindingText.textContent)) {
+        bindingText.textContent = limitMessage();
+        if (bindingBanner) bindingBanner.className = 'binding-banner error';
+        if (retryButton) retryButton.style.display = 'none';
+    }
+
+    watchStatus(qrStatus, 'qr');
+    watchStatus(smsStatus, 'sms');
+    if (planName) {
+        new MutationObserver(renderTransientLimitStatuses).observe(planName, {
+            childList: true,
+            characterData: true,
+            subtree: true
+        });
+    }
+})();
+
+(function () {
+    var MINI_PROGRAM_QR_URL = '/static/easyprinter-miniapp-qr.svg';
+    var currentCloudPrintUrl = '';
+
+    function normalizeHttpUrl(value) {
+        var raw = String(value || '').trim();
+        if (!raw) return '';
+        try {
+            var parsed = new URL(raw);
+            if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+            return parsed.href;
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function resolveCloudPrintUrl(status) {
+        var direct = normalizeHttpUrl(status && status.web_url);
+        if (direct) return direct;
+
+        var apiBase = normalizeHttpUrl(status && (status.api_url || status.endpoint));
+        var deviceId = String(status && status.device_id || '').trim();
+        if (!apiBase || !deviceId) return '';
+        try {
+            return new URL('/d/' + encodeURIComponent(deviceId), apiBase).href;
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function cloudCard() {
+        var state = document.getElementById('cloudState');
+        return state ? state.closest('.card') : null;
+    }
+
+    function removeLegacyCloudLink(card) {
+        Array.prototype.slice.call(card.children).forEach(function (child) {
+            if (child.id === 'cloudAccessPanel') return;
+            var text = String(child.textContent || '').trim();
+            if (text.indexOf('Web 云打印地址') === 0 && child.querySelector('a')) child.remove();
+        });
+    }
+
+    function ensureCloudAccessPanel() {
+        var card = cloudCard();
+        if (!card) return null;
+        var title = card.querySelector('.card-title');
+        if (title) title.textContent = '云打印状态';
+        removeLegacyCloudLink(card);
+
+        var existing = document.getElementById('cloudAccessPanel');
+        if (existing) return existing;
+
+        var panel = document.createElement('div');
+        panel.id = 'cloudAccessPanel';
+        panel.className = 'cloud-access-panel';
+
+        var linkBlock = document.createElement('div');
+        linkBlock.className = 'cloud-access-block';
+        var linkTitle = document.createElement('div');
+        linkTitle.className = 'cloud-access-title';
+        linkTitle.textContent = 'Web 云打印链接';
+
+        var tools = document.createElement('div');
+        tools.className = 'cloud-link-tools';
+        var input = document.createElement('input');
+        input.id = 'cloudPrintUrl';
+        input.className = 'form-control cloud-link-input';
+        input.type = 'text';
+        input.readOnly = true;
+        input.setAttribute('aria-label', 'Web 云打印链接');
+        input.placeholder = '正在获取云打印链接…';
+
+        var copy = document.createElement('button');
+        copy.id = 'copyCloudPrintUrl';
+        copy.type = 'button';
+        copy.className = 'btn btn-default btn-sm';
+        copy.textContent = '复制链接';
+        copy.disabled = true;
+
+        var open = document.createElement('button');
+        open.id = 'openCloudPrintUrl';
+        open.type = 'button';
+        open.className = 'btn btn-primary btn-sm';
+        open.textContent = '打开链接';
+        open.disabled = true;
+
+        var hint = document.createElement('div');
+        hint.id = 'cloudPrintUrlHint';
+        hint.className = 'cloud-access-hint';
+        hint.textContent = '云服务连接后会自动显示当前设备的远程打印地址。';
+
+        tools.appendChild(input);
+        tools.appendChild(copy);
+        tools.appendChild(open);
+        linkBlock.appendChild(linkTitle);
+        linkBlock.appendChild(tools);
+        linkBlock.appendChild(hint);
+
+        var miniBlock = document.createElement('div');
+        miniBlock.className = 'cloud-access-block';
+        var miniEntry = document.createElement('div');
+        miniEntry.className = 'miniapp-entry';
+        var qr = document.createElement('img');
+        qr.id = 'miniProgramQr';
+        qr.className = 'miniapp-qr';
+        qr.alt = 'EasyPrinter 微信小程序码';
+        qr.src = MINI_PROGRAM_QR_URL;
+        qr.referrerPolicy = 'no-referrer';
+        var qrError = document.createElement('div');
+        qrError.id = 'miniProgramQrError';
+        qrError.className = 'miniapp-qr-error';
+        qrError.textContent = '小程序码暂时无法加载';
+        var copyBox = document.createElement('div');
+        copyBox.className = 'miniapp-copy';
+        var miniTitle = document.createElement('strong');
+        miniTitle.textContent = '微信小程序';
+        var miniText = document.createElement('span');
+        miniText.textContent = '使用微信扫一扫打开 EasyPrinter 小程序。此码仅用于进入小程序，不是账号登录二维码。';
+        copyBox.appendChild(miniTitle);
+        copyBox.appendChild(miniText);
+        miniEntry.appendChild(qr);
+        miniEntry.appendChild(qrError);
+        miniEntry.appendChild(copyBox);
+        miniBlock.appendChild(miniEntry);
+
+        panel.appendChild(linkBlock);
+        panel.appendChild(miniBlock);
+        card.appendChild(panel);
+
+        qr.addEventListener('load', function () {
+            qr.style.display = 'block';
+            qrError.style.display = 'none';
+        });
+        qr.addEventListener('error', function () {
+            qr.style.display = 'none';
+            qrError.style.display = 'flex';
+        });
+        copy.addEventListener('click', copyCloudPrintUrl);
+        open.addEventListener('click', openCloudPrintUrl);
+        return panel;
+    }
+
+    function setCloudPrintUrl(url, online) {
+        ensureCloudAccessPanel();
+        var input = document.getElementById('cloudPrintUrl');
+        var copy = document.getElementById('copyCloudPrintUrl');
+        var open = document.getElementById('openCloudPrintUrl');
+        var hint = document.getElementById('cloudPrintUrlHint');
+        currentCloudPrintUrl = normalizeHttpUrl(url);
+        if (input) input.value = currentCloudPrintUrl;
+        if (copy) copy.disabled = !currentCloudPrintUrl;
+        if (open) open.disabled = !currentCloudPrintUrl;
+        if (hint) {
+            hint.textContent = currentCloudPrintUrl
+                ? '可复制后发送给需要远程打印的人，也可以直接在新窗口打开。'
+                : (online ? '云服务已连接，但暂未获取到云打印链接，请稍后刷新。' : '云服务连接后会自动显示当前设备的远程打印地址。');
+        }
+    }
+
+    function renderCloudStatus(status) {
+        var data = status || {};
+        var deviceId = document.getElementById('deviceId');
+        var apiUrl = document.getElementById('apiUrl');
+        var lastError = document.getElementById('lastError');
+        var state = document.getElementById('cloudState');
+        if (deviceId) deviceId.textContent = data.device_id || '-';
+        if (apiUrl) apiUrl.textContent = data.api_url || '-';
+        if (lastError) lastError.textContent = data.last_error || '-';
+        if (state) {
+            state.textContent = data.online ? '已连接' : '离线/连接中';
+            state.className = 'pill ' + (data.online ? 'pill-success' : 'pill-default');
+        }
+        setCloudPrintUrl(resolveCloudPrintUrl(data), Boolean(data.online));
+    }
+
+    function fallbackCopy(value) {
+        var area = document.createElement('textarea');
+        area.value = value;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) {}
+        area.remove();
+        return ok;
+    }
+
+    async function copyCloudPrintUrl() {
+        if (!currentCloudPrintUrl) return;
+        var hint = document.getElementById('cloudPrintUrlHint');
+        var copied = false;
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(currentCloudPrintUrl);
+                copied = true;
+            }
+        } catch (_) {}
+        if (!copied) copied = fallbackCopy(currentCloudPrintUrl);
+        if (hint) {
+            hint.textContent = copied ? '链接已复制到剪贴板。' : '复制失败，请选中上方链接手动复制。';
+            setTimeout(function () {
+                if (hint && currentCloudPrintUrl) hint.textContent = '可复制后发送给需要远程打印的人，也可以直接在新窗口打开。';
+            }, 2200);
+        }
+    }
+
+    function openCloudPrintUrl() {
+        if (!currentCloudPrintUrl) return;
+        var opened = window.open(currentCloudPrintUrl, '_blank', 'noopener,noreferrer');
+        if (opened) opened.opener = null;
+    }
+
+    async function loadCloudAccess() {
+        try {
+            var response = await fetch('/api/cloud/status', {
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+            var status = await response.json().catch(function () { return {}; });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            renderCloudStatus(status);
+        } catch (_) {
+            setCloudPrintUrl('', false);
+        }
+    }
+
+    window.refreshCloud = function () {
+        return loadCloudAccess();
+    };
+
+    function initCloudAccess() {
+        ensureCloudAccessPanel();
+        loadCloudAccess();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initCloudAccess, {once:true});
+    } else {
+        initCloudAccess();
+    }
+})();
+</script>
+{% endblock %}

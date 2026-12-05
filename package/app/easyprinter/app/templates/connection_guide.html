@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}连接与安装指南 - EasyPrinter{% endblock %}
+{% block page_title %}连接与安装指南{% endblock %}
+{% block extra_head %}
+<style>
+.guide-hero{display:flex;justify-content:space-between;gap:18px;align-items:center}.guide-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}.guide-tabs a{padding:7px 12px;border:1px solid var(--border-color);border-radius:999px;text-decoration:none;color:var(--text-primary);background:var(--bg-card)}.guide-card{scroll-margin-top:72px}.steps{counter-reset:step;margin:0;padding:0;list-style:none}.steps li{position:relative;padding:0 0 15px 42px;line-height:1.75;color:var(--text-secondary)}.steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(22,119,255,.12);color:#1677ff;font-weight:700}.steps li:last-child{padding-bottom:0}.uri{display:block;margin:7px 0;padding:9px 11px;border-radius:8px;background:var(--bg-secondary);border:1px solid var(--border-color);font-family:Consolas,Monaco,monospace;word-break:break-all;color:var(--text-primary)}.queue-table{width:100%;min-width:760px}.queue-table td,.queue-table th{vertical-align:top}.notice{padding:12px 14px;border-radius:10px;background:rgba(22,119,255,.07);border:1px solid rgba(22,119,255,.18);line-height:1.75}.warn{background:rgba(250,173,20,.08);border-color:rgba(250,173,20,.28)}.guide-actions{display:flex;gap:9px;flex-wrap:wrap}.small-note{font-size:12px;color:var(--text-secondary);line-height:1.75}.platform-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}.verified{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;background:rgba(22,155,98,.10);color:#169b62;font-size:12px}@media(max-width:720px){.guide-hero{align-items:flex-start;flex-direction:column}.guide-actions .btn{width:100%}.platform-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header guide-hero">
+  <div><div class="page-title">连接 EasyPrinter 打印机</div><div class="page-subtitle">当前 NAS：<strong>{{ lan_ip }}</strong>　·　CUPS/IPP：TCP 631　·　自动发现：mDNS UDP 5353</div></div>
+  <div class="guide-actions"><a class="btn btn-primary" href="{{ virtual_client_installer_url }}">⬇ 下载 Windows 虚拟打印机客户端</a><a class="btn btn-default" href="{{ official_website_url }}" target="_blank" rel="noopener">官方网站</a></div>
+</div>
+
+<div class="notice"><strong>推荐顺序：</strong>Windows 7/10/11 优先使用 EasyPrinter 虚拟打印机客户端；它能自动发现飞牛、完成授权并使用 EasyPrinter 的打印机分配策略。Windows/macOS 也可以不安装客户端，直接通过 CUPS/AirPrint/IPP 添加网络打印机。</div>
+<div class="guide-tabs"><a href="#virtual-client">Windows 虚拟客户端</a><a href="#win11">Windows 11</a><a href="#win10">Windows 10</a><a href="#win7">Windows 7</a><a href="#mac">macOS</a><a href="#addresses">当前打印机地址</a><a href="#troubleshoot">排查</a></div>
+
+<div class="card guide-card" id="virtual-client">
+  <div class="card-header"><div><div class="card-title">① Windows 虚拟打印机客户端（推荐）</div><div class="small-note">适用于 Windows 7 / 10 / 11；同一个通用安装包，不需要预先填写 NAS IP 或 6310 端口。</div></div><span class="verified">Virtual Client V2</span></div>
+  <ol class="steps">
+    <li>点击页面上方的“下载 Windows 虚拟打印机客户端”，保存 <strong>EasyPrinterVirtualClientSetup.exe</strong>。</li>
+    <li>双击安装包。安装器会安装到当前 Windows 用户目录下的 <code>%LOCALAPPDATA%\EasyPrinterClient</code>，并创建桌面/开始菜单快捷方式。</li>
+    <li>首次创建 EasyPrinter 虚拟打印机时 Windows 会弹出 UAC 管理员授权窗口，这是创建本地打印机和 Named Pipe 端口所必需的；选择“是”。</li>
+    <li>启动 <strong>EasyPrinter Virtual Client</strong>，保持 Windows 电脑与飞牛 NAS 在同一局域网。客户端会通过 `_easyprinter-share._tcp.local` 自动搜索，不需要手工输入 <strong>{{ lan_ip }}:6310</strong>。</li>
+    <li>如果搜索到多台 EasyPrinter，选择名称中对应当前飞牛 NAS 的设备；再选择允许使用的实体打印机。</li>
+    <li>首次授权任选一种方式：<br>① 在飞牛后台打开“虚拟终端”，使用页面显示的 6 位一次性安全码；或<br>② 客户端点击“申请加入”，然后回到飞牛“虚拟终端”页面批准该申请。</li>
+    <li>授权成功后，Windows“设备和打印机/打印机和扫描仪”中应出现 <strong>EasyPrinterClient</strong>。在 Word、浏览器或其他程序中选择它打印即可。</li>
+    <li>第一次请只打印 1 页测试文档，并在飞牛“打印任务”中确认任务经历“等待/处理中 → 正在打印 → 已完成”。随后再进行批量使用。</li>
+  </ol>
+  <div class="notice warn" style="margin-top:14px"><strong>Windows 7：</strong>客户端优先使用系统 XPS 打印组件捕获任务；Windows 10/11 通常使用 Microsoft Print to PDF。飞牛端已兼容 PDF 与 XPS/OXPS。若 Windows 7 精简系统缺少 XPS 组件，需要先从“打开或关闭 Windows 功能”恢复系统 XPS 打印组件。</div>
+</div>
+
+<div class="platform-grid">
+  <div class="card guide-card" id="win11">
+    <div class="card-header"><div class="card-title">② Windows 11 直接添加 IPP 打印机</div></div>
+    <ol class="steps">
+      <li>确认飞牛“打印机”页面中的目标打印机在线，并记住下方表格给出的 Windows URL。</li>
+      <li>打开 <strong>设置 → 蓝牙和设备 → 打印机和扫描仪</strong>。</li>
+      <li>点击“添加设备”。等待搜索后，点击“手动添加”/“我需要的打印机不在列表中”。</li>
+      <li>为确保连接到飞牛的<strong>指定 CUPS 队列</strong>，选择“按名称选择共享打印机”，把下方对应打印机的 <strong>Windows URL</strong> 完整粘贴进去。</li>
+      <li>如果 Windows 提示启用 Internet Printing Client，请进入“控制面板 → 程序 → 启用或关闭 Windows 功能 → 打印和文档服务”，勾选 <strong>Internet Printing Client</strong>，完成后重新添加。</li>
+      <li>Windows 要求驱动时，优先使用系统提供的 Microsoft IPP Class Driver；若该实体打印机的双面/纸盒等功能缺失，再安装该型号厂商官方驱动。</li>
+      <li>添加完成后打开打印机属性，先执行“打印测试页”。确认飞牛打印任务和实体出纸都正常后再设为默认打印机。</li>
+    </ol>
+  </div>
+
+  <div class="card guide-card" id="win10">
+    <div class="card-header"><div class="card-title">③ Windows 10 直接添加 IPP 打印机</div></div>
+    <ol class="steps">
+      <li>打开 <strong>设置 → 设备 → 打印机和扫描仪</strong>。</li>
+      <li>点击“添加打印机或扫描仪”，等待后点击“我需要的打印机不在列表中”。</li>
+      <li>选择“按名称选择共享打印机”。</li>
+      <li>复制下方目标打印机的 <strong>Windows URL</strong>，格式为 <code>http://NAS-IP:631/printers/队列名/.printer</code>，完整粘贴并点击“下一步”。</li>
+      <li>如果系统提示无法连接或没有 Internet Printing Client，打开“控制面板 → 程序 → 启用或关闭 Windows 功能 → 打印和文档服务”，勾选 <strong>Internet Printing Client</strong>，然后重新尝试。</li>
+      <li>按系统提示选择匹配驱动；高级纸盒/装订等功能需要实体打印机厂商驱动时，以厂商对应 Windows 10 驱动为准。</li>
+      <li>打开“打印机属性 → 打印测试页”，确认飞牛端与实体打印机都正常。</li>
+    </ol>
+  </div>
+
+  <div class="card guide-card" id="win7">
+    <div class="card-header"><div class="card-title">④ Windows 7 直接添加 IPP 打印机</div></div>
+    <ol class="steps">
+      <li>先打开 <strong>控制面板 → 程序和功能 → 打开或关闭 Windows 功能</strong>。</li>
+      <li>展开“打印和文档服务（Print and Document Services）”，勾选 <strong>Internet Printing Client</strong>，确定并等待组件安装完成。必要时重启电脑或重启 Print Spooler 服务。</li>
+      <li>进入 <strong>控制面板 → 设备和打印机 → 添加打印机</strong>。</li>
+      <li>选择“添加网络、无线或 Bluetooth 打印机”，等待后点击“我需要的打印机不在列表中”。</li>
+      <li>选择“按名称选择共享打印机”，粘贴下方目标队列的 <strong>Windows URL</strong>，然后下一步。</li>
+      <li><strong>Windows 7 没有现代 Microsoft IPP Class Driver 的完整能力。</strong>如果弹出驱动选择窗口，请安装/选择与实际打印机型号匹配的 Windows 7 厂商驱动；不要随意选一个通用驱动后直接投入使用。</li>
+      <li>完成后进入打印机属性打印 1 页测试页。若驱动不兼容、纸张尺寸异常或乱码，改用本页第①项 EasyPrinter 虚拟打印机客户端，这是 Windows 7 的推荐方案。</li>
+    </ol>
+  </div>
+
+  <div class="card guide-card" id="mac">
+    <div class="card-header"><div class="card-title">⑤ macOS 添加飞牛打印机</div></div>
+    <ol class="steps">
+      <li>确保 Mac 与飞牛 NAS 在同一局域网，并确认飞牛“打印机”页面目标队列在线。</li>
+      <li>打开 <strong>苹果菜单 → 系统设置 → 打印机与扫描仪 → 添加打印机、扫描仪或传真</strong>（旧版 macOS 是“系统偏好设置 → 打印机与扫描仪 → +”）。</li>
+      <li><strong>首选 AirPrint 自动发现：</strong>在“默认”列表中等待 EasyPrinter 发布的打印机出现，选中它；“使用”选择 AirPrint，然后点击“添加”。</li>
+      <li>如果自动发现没有出现，切换到 <strong>IP</strong> 标签。地址填写 <strong>{{ lan_ip }}</strong>，协议选择 <strong>AirPrint</strong> 或 <strong>Internet Printing Protocol - IPP</strong>。</li>
+      <li>“队列”填写下方目标打印机的 <strong>Mac Queue</strong>（格式 `printers/队列名`）；名称可自行填写；“使用”优先选择 AirPrint，然后点击“添加”。</li>
+      <li>添加完成后打印 1 页测试文档。若双面、纸盒等高级功能没有出现，可删除后重新添加并选择该打印机厂商提供的 macOS 驱动/软件。</li>
+    </ol>
+  </div>
+</div>
+
+<div class="card guide-card" id="addresses">
+  <div class="card-header"><div><div class="card-title">当前飞牛上的真实打印队列与地址</div><div class="small-note">下面的数据由当前 CUPS 队列实时生成，不是示例。打印机名称改变后请重新打开本页复制最新地址。</div></div></div>
+  {% if printers %}
+  <div style="overflow:auto"><table class="queue-table"><thead><tr><th>打印机</th><th>状态</th><th>Windows URL</th><th>IPP URI / Mac Queue</th></tr></thead><tbody>
+    {% for p in printers %}<tr>
+      <td><strong>{{ p.display_name }}</strong><div class="small-note">队列：{{ p.queue_name }}</div></td>
+      <td><span class="pill {{ 'pill-success' if p.online else 'pill-default' }}">{{ '可用' if p.online else '离线/停止' }}</span></td>
+      <td><code class="uri">{{ p.windows_url }}</code></td>
+      <td><code class="uri">{{ p.ipp_url }}</code><div class="small-note">Mac Queue：<code>{{ p.mac_queue }}</code></div></td>
+    </tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state"><p>当前还没有 CUPS 打印队列。请先进入“打印机”页面添加 USB 或网络打印机，再回到本页。</p></div>{% endif %}
+</div>
+
+<div class="card guide-card" id="troubleshoot">
+  <div class="card-header"><div class="card-title">连接不上时按这个顺序检查</div></div>
+  <ol class="steps">
+    <li>先在浏览器打开 <code>http://{{ lan_ip }}:6310</code>，确认能进入 EasyPrinter；若不能，先解决电脑到 NAS 的局域网连通问题。</li>
+    <li>直接 IPP 打印需要电脑能访问 NAS 的 <strong>TCP 631</strong>；虚拟客户端自动发现/AirPrint 还需要局域网允许 <strong>UDP 5353 mDNS</strong>。</li>
+    <li>确认电脑和 NAS 不在相互隔离的访客 Wi‑Fi/VLAN；很多“能上网但搜不到打印机”的情况是无线 AP 开启了客户端隔离。</li>
+    <li>Windows 虚拟客户端自动发现失败时，先确认 mDNS；不要把 Windows 主程序默认 8989 的规则套到飞牛。飞牛的实际 Web/API 端口是 6310，客户端正常情况下从 DNS-SD SRV 自动读取。</li>
+    <li>能连接但不出纸时，到飞牛“打印任务”和“运行日志”查看任务是否已经进入 CUPS，再到“打印机”页检查队列是否停止接收任务。</li>
+    <li>最后用目标打印机打印测试页。只有“EasyPrinter 任务完成 + CUPS 完成 + 实体纸张正确输出”三项都通过，才算该电脑安装验收完成。</li>
+  </ol>
+</div>
+
+<div class="small-note" style="margin:18px 2px">协议依据：CUPS 使用 IPP/HTTP 631 并支持 `.../printers/name` 与 Windows `.../printers/name/.printer` 形式；macOS 官方支持 AirPrint/IPP 添加网络打印机。不同打印机的厂商高级功能仍取决于对应驱动。</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{
+  "docker-project": {
+    "projects": [
+      {
+        "name": "easyprinter",
+        "path": "docker"
+      }
+    ]
+  },
+  "data-share": {
+    "shares": [
+      {
+        "name": "easyprinter"
+      },
+      {
+        "name": "easyprinter/data"
+      },
+      {
+        "name": "easyprinter/cups"
+      }
+    ]
+  }
+}

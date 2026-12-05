@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}打印队列 - EasyPrinter 易打印{% endblock %}
+{% block page_title %}打印队列{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div><div class="card-title">所有打印任务</div><div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">任务状态会持续跟踪到打印机最终结果；失败时可直接展开查看具体原因。</div></div>
+        <div style="display:flex;gap:8px;"><a href="{{ url_for('queue_page') }}" class="btn btn-default btn-sm">刷新</a><a href="{{ url_for('upload_page') }}" class="btn btn-primary btn-sm">+ 新建打印</a></div>
+    </div>
+    {% if jobs %}
+    <div class="table-container"><table><thead><tr><th>ID</th><th>文件名</th><th>打印机</th><th>份数</th><th>大小</th><th>来源</th><th>状态</th><th>提交时间</th><th>操作</th></tr></thead><tbody>
+        {% for job in jobs %}<tr>
+            <td>#{{ job.id }}{% if job.job_id_cups %}<div style="font-size:10px;color:var(--text-secondary);">任务 #{{ job.job_id_cups }}</div>{% endif %}</td>
+            <td style="max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ job.file_name }}">{{ job.file_name }}</td>
+            <td>{{ job.printer_name }}</td><td>{{ job.copies }}</td><td>{{ job.file_size|filesizeformat }}</td>
+            <td>{% if job.submitted_by == 'web' %}<span class="pill pill-info">Web本地</span>{% elif job.submitted_by == 'mobile' %}<span class="pill pill-success">手机网页</span>{% elif job.submitted_by == 'cloud' %}<span class="pill pill-info">云端/小程序</span>{% elif job.submitted_by == 'virtual_client' %}<span class="pill pill-info">虚拟客户端</span>{% elif job.submitted_by == 'external' %}<span class="pill pill-default">外部打印</span>{% elif job.submitted_by == 'reprint' %}<span class="pill pill-default">再次打印</span>{% elif job.submitted_by == 'api' %}<span class="pill pill-default">API</span>{% else %}<span class="pill pill-default">{{ job.submitted_by }}</span>{% endif %}</td>
+            <td>{% if job.status == 'completed' %}<span class="pill pill-success">✓ 已完成</span>{% elif job.status == 'printing' %}<span class="pill pill-processing">🖨 正在打印</span>{% elif job.status == 'submitting' %}<span class="pill pill-processing">⇧ 正在提交</span>{% elif job.status == 'processing' %}<span class="pill pill-processing">⟳ 正在处理</span>{% elif job.status == 'pending' %}<span class="pill pill-info">⏳ 等待中</span>{% elif job.status == 'failed' %}<details style="display:inline-block;max-width:360px;"><summary style="cursor:pointer;list-style:none;"><span class="pill pill-error">✗ 失败 · 查看原因</span></summary><div style="margin-top:6px;white-space:normal;color:var(--error);font-size:12px;line-height:1.6;">{{ job.error_display or '打印任务执行失败，请检查打印机状态和文件后重试。' }}</div></details>{% elif job.status == 'cancelled' %}<span class="pill pill-default">⊘ 已取消</span>{% else %}<span class="pill pill-default">{{ job.status }}</span>{% endif %}{% if job.cups_state %}<div style="font-size:10px;color:var(--text-secondary);margin-top:3px;">打印队列：{{ job.cups_state }}</div>{% endif %}</td>
+            <td style="font-size:12px;white-space:nowrap;">{{ job.submitted_at|datetimeformat }}</td>
+            <td><div class="actions-bar">
+                {% if job.can_cancel %}<form method="POST" action="{{ url_for('cancel_job', job_id=job.id) }}" style="display:inline;" onsubmit="return confirm('确定取消此任务？如果已进入打印机，纸张可能已经开始输出。');"><button type="submit" class="btn btn-danger btn-sm">取消</button></form>{% endif %}
+                {% if job.can_retry and not (job.error_message or '').startswith('SUBMISSION_OUTCOME_UNKNOWN:') %}<form method="POST" action="{{ url_for('retry_job', job_id=job.id) }}" style="display:inline;"><button type="submit" class="btn btn-default btn-sm">重试</button></form>{% endif %}
+                {% if job.can_reprint %}<form method="POST" action="{{ url_for('reprint_job', job_id=job.id) }}" style="display:inline;"><button type="submit" class="btn btn-primary btn-sm" title="复制原文件并沿用原参数重新提交">再次打印</button></form>{% endif %}
+                {% if job.can_delete %}<form method="POST" action="{{ url_for('delete_job', job_id=job.id) }}" style="display:inline;" onsubmit="return confirm('确定删除此历史任务？');"><button type="submit" class="btn btn-default btn-sm">删除</button></form>{% endif %}
+            </div>{% if job.submitted_by == 'cloud' and job.status in ('failed','completed','cancelled') %}<div style="font-size:10px;color:var(--text-secondary);margin-top:5px;">云端/小程序任务请从原提交端再次提交</div>{% endif %}{% if job.status == 'failed' and (job.error_message or '').startswith('SUBMISSION_OUTCOME_UNKNOWN:') %}<div style="font-size:10px;color:var(--error);margin-top:5px;">提交结果无法确认，为防止重复出纸已禁止直接重试；请先检查打印机队列。</div>{% endif %}</td>
+        </tr>
+        {% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty-state"><div class="empty-icon">📋</div><p>暂无打印任务</p><a href="{{ url_for('upload_page') }}" class="btn btn-primary" style="margin-top:12px;">开始打印</a></div>{% endif %}
+</div>
+<div class="card"><div class="card-header"><div class="card-title">队列规则</div></div><div style="font-size:12px;color:var(--text-secondary);line-height:1.9;">等待、处理或打印中的任务可以取消；任务完成后会显示最终状态。云端/小程序任务失败后请从原提交端重新提交。若系统无法确认任务是否已经进入打印机，会禁止直接重试，避免同一任务重复出纸。</div></div>
+{% endblock %}

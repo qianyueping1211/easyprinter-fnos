@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}字体管理 - EasyPrinter{% endblock %}
+{% block page_title %}字体管理{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">🔤 Office 字体管理</div>
+  <div class="page-subtitle">可一次选择多个 TTF / TTC / OTF 字体。1.6.9 会刷新全局 Fontconfig 缓存，并显示 LibreOffice 实际命中的字体文件，方便确认上传字体真的生效。</div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="card-title">Office 转换诊断</div></div>
+  {% set lo = converter.get('libreoffice', {}) if converter else {} %}
+  <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
+    <div class="stat-card"><div class="stat-label">LibreOffice</div><div class="stat-value" style="font-size:16px;">{{ lo.get('version','未检测') }}</div><div class="stat-meta">1.6.9 使用每任务隔离 Profile</div></div>
+    <div class="stat-card"><div class="stat-label">PDF 导出</div><div class="stat-value" style="font-size:16px;">高保真固定参数</div><div class="stat-meta">禁止继承历史“整表一页/备注页”等设置</div></div>
+  </div>
+  {% if common_fonts %}
+  <div class="table-container" style="margin-top:14px"><table style="width:100%;"><thead><tr><th>Office 字体请求</th><th>当前 Fontconfig 实际匹配</th></tr></thead><tbody>
+  {% for name,matched in common_fonts.items() %}{% if name in ['Microsoft YaHei','SimSun','FangSong','KaiTi','DengXian','Calibri','Cambria','Arial','Times New Roman'] %}<tr><td>{{ name }}</td><td><strong>{{ matched or '未识别' }}</strong></td></tr>{% endif %}{% endfor %}
+  </tbody></table></div>
+  {% endif %}
+  <div class="field-hint" style="margin-top:10px;line-height:1.7;">如果已经上传真实的宋体/微软雅黑/仿宋等字体，这里应直接显示对应真实字体族；如果仍显示 Noto/Carlito/Caladea，则说明该字体没有被系统实际命中。</div>
+</div>
+<div class="card">
+  <div class="card-header"><div class="card-title">批量导入字体</div></div>
+  <form id="fontUploadForm" method="post" action="{{ url_for('fonts_upload') }}" enctype="multipart/form-data" onsubmit="return uploadFonts(event);">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <input id="fontFiles" type="file" name="font_files" accept=".ttf,.ttc,.otf" multiple required class="form-input" style="max-width:560px;">
+      <button id="uploadFontBtn" class="btn btn-primary" type="submit">批量上传并启用</button>
+      <button class="btn btn-default" type="button" onclick="refreshFonts(this)">刷新字体缓存</button>
+    </div>
+  </form>
+  <div id="uploadPanel" style="display:none;margin-top:16px;border:1px solid var(--border);border-radius:10px;padding:14px;">
+    <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;"><strong id="uploadTitle">准备上传</strong><span id="uploadPercent">0%</span></div>
+    <div style="height:9px;background:var(--bg-tertiary);border-radius:999px;overflow:hidden;margin:9px 0 5px;"><div id="overallBar" style="height:100%;width:0;background:var(--primary);transition:width .12s;"></div></div>
+    <div id="uploadBytes" style="font-size:12px;color:var(--text-secondary);">0 B / 0 B</div>
+    <div id="fontUploadList" style="margin-top:12px;display:grid;gap:7px;"></div>
+  </div>
+  <div style="margin-top:12px;padding:12px;background:var(--bg-tertiary);border-radius:8px;color:var(--text-secondary);font-size:12px;line-height:1.8;">
+    支持 TTF / TTC / OTF，<strong>单文件最大 50MB</strong>。文件持久化到 NAS 的 <code>/var/apps/easyprinter/shares/easyprinter/fonts</code>。批量上传会逐文件校验 <code>fc-scan</code>，最后统一执行一次全局 <code>fc-cache -f</code>，容器重建后仍保留。
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><div class="card-title">已导入字体（{{ fonts|length }}）</div></div>
+  {% if fonts %}
+  <div class="table-container"><table style="width:100%;"><thead><tr><th>字体族</th><th>样式</th><th>LibreOffice 实际匹配</th><th>文件</th><th>大小</th><th>操作</th></tr></thead><tbody>
+  {% for f in fonts %}<tr><td><strong>{{ f.family or f.fullname or '-' }}</strong></td><td>{{ f.style or '-' }}</td><td>{% if f.active_uploaded %}<span class="pill pill-success">✓ 已生效</span><div class="field-hint">{{ f.active_family }}</div>{% else %}<span class="pill pill-warning">⚠ 未优先命中</span><div class="field-hint">{{ f.active_family or '未识别' }}</div>{% endif %}</td><td><code>{{ f.filename }}</code></td><td>{{ (f.size/1024/1024)|round(2) }} MB</td><td><form method="post" action="{{ url_for('fonts_delete', filename=f.filename) }}" onsubmit="return confirm('确定删除这个字体？');"><button class="btn btn-default btn-sm" type="submit">删除</button></form></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty">还没有导入自有字体。镜像内仍有 Noto CJK、Carlito、Caladea、Liberation 等兼容字体。</div>{% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function fmtBytes(n){n=Number(n||0);if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(1)+' MB';}
+function esc(s){var d=document.createElement('div');d.textContent=String(s||'');return d.innerHTML;}
+function renderFileRows(files){var box=document.getElementById('fontUploadList');box.innerHTML='';Array.from(files).forEach(function(f,i){var row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(160px,1fr) 100px minmax(90px,180px);gap:10px;align-items:center;font-size:12px;padding:7px 9px;background:var(--bg-tertiary);border-radius:7px;';row.innerHTML='<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+esc(f.name)+'">'+esc(f.name)+'</span><span>'+fmtBytes(f.size)+'</span><span id="fontState'+i+'" style="text-align:right;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;">等待</span>';box.appendChild(row);});}
+function uploadOneFont(file,onProgress){return new Promise(function(resolve){var xhr=new XMLHttpRequest(),form=new FormData();form.append('font_file',file,file.name);xhr.open('POST','/api/system/fonts/upload',true);xhr.upload.onprogress=function(e){if(e.lengthComputable)onProgress(e.loaded,e.total);};xhr.onload=function(){var data={};try{data=JSON.parse(xhr.responseText||'{}');}catch(e){}resolve({ok:xhr.status>=200&&xhr.status<300&&data.success,data:data});};xhr.onerror=function(){resolve({ok:false,data:{message:'网络错误'}});};xhr.send(form);});}
+async function uploadFonts(ev){ev.preventDefault();var input=document.getElementById('fontFiles'),files=Array.from(input.files||[]);if(!files.length)return false;var tooLarge=files.filter(f=>f.size>50*1024*1024);if(tooLarge.length){alert('以下字体超过 50MB：'+tooLarge.map(f=>f.name).join('、'));return false;}var total=files.reduce((a,f)=>a+f.size,0),done=0,failed=0,panel=document.getElementById('uploadPanel'),btn=document.getElementById('uploadFontBtn');panel.style.display='block';btn.disabled=true;renderFileRows(files);for(var i=0;i<files.length;i++){let f=files[i],state=document.getElementById('fontState'+i),base=done;state.textContent='上传中 0%';state.style.color='var(--primary)';document.getElementById('uploadTitle').textContent='正在上传 '+(i+1)+' / '+files.length+'：'+f.name;let res=await uploadOneFont(f,function(loaded,len){let pct=Math.round((loaded/(len||f.size))*100),current=base+Math.min(loaded,f.size),overall=total?Math.round(current/total*100):100;state.textContent='上传中 '+pct+'%';document.getElementById('overallBar').style.width=overall+'%';document.getElementById('uploadPercent').textContent=overall+'%';document.getElementById('uploadBytes').textContent=fmtBytes(current)+' / '+fmtBytes(total);});done+=f.size;if(res.ok){state.textContent='✓ 已安装';state.style.color='var(--success)';}else{failed++;state.textContent='✗ '+((res.data&&res.data.message)||'失败');state.style.color='var(--error)';}let overall=total?Math.round(done/total*100):100;document.getElementById('overallBar').style.width=overall+'%';document.getElementById('uploadPercent').textContent=overall+'%';document.getElementById('uploadBytes').textContent=fmtBytes(done)+' / '+fmtBytes(total);}document.getElementById('uploadTitle').textContent='正在刷新字体缓存…';try{let r=await fetch('/api/system/fonts/refresh',{method:'POST'}),d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'fc-cache 失败');document.getElementById('uploadTitle').textContent='批量安装完成：成功 '+(files.length-failed)+'，失败 '+failed;setTimeout(function(){location.reload();},900);}catch(e){document.getElementById('uploadTitle').textContent='字体已上传，但缓存刷新失败：'+e.message;btn.disabled=false;}return false;}
+function refreshFonts(b){b.disabled=true;b.textContent='刷新中';fetch('/api/system/fonts/refresh',{method:'POST'}).then(r=>r.json()).then(d=>{if(!d.success)throw new Error(d.message||'刷新失败');location.reload();}).catch(e=>{alert(e.message);b.disabled=false;b.textContent='刷新字体缓存';});}
+</script>
+{% endblock %}

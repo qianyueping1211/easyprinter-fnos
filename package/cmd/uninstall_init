@@ -1,0 +1,19 @@
+#!/bin/bash
+
+### This script is called before the user uninstalls the application.
+
+APP_NAME="easyprinter"
+# Stop only through the stable installed lifecycle script. fnOS may invoke
+# uninstall_init from appcenter-downloads; using that sibling main would give
+# stop_update_daemon a different SCRIPT_PATH and it would correctly refuse to
+# signal the stable lock owner. uninstall_init runs before package files are
+# removed, so the stable main is the only safe stop authority.
+MAIN_SCRIPT="/var/apps/${APP_NAME}/cmd/main"
+
+# Stop the host-side updater before package files are removed. The callback
+# repeats this best-effort stop so uninstall remains safe across fnOS layouts.
+if [ -f "$MAIN_SCRIPT" ]; then
+    /bin/bash "$MAIN_SCRIPT" stop >/dev/null 2>&1 || true
+fi
+
+exit 0

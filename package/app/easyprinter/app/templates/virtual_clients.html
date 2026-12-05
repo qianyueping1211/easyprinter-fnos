@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}虚拟终端 - EasyPrinter{% endblock %}
+{% block page_title %}虚拟终端{% endblock %}
+
+{% block extra_head %}
+<style>
+.vc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:18px}.vc-card{background:var(--card-bg,#fff);border:1px solid var(--border-color,#e8e8e8);border-radius:12px;padding:18px}.vc-code{font-size:34px;font-weight:700;letter-spacing:8px;font-family:Consolas,monospace;margin:12px 0}.vc-muted{color:var(--text-secondary,#777);font-size:13px;line-height:1.65}.vc-table-wrap{overflow:auto}.vc-table{width:100%;border-collapse:collapse;min-width:820px}.vc-table th,.vc-table td{padding:11px 10px;border-bottom:1px solid var(--border-color,#eee);text-align:left;vertical-align:top;font-size:13px}.vc-table th{font-weight:600;white-space:nowrap}.vc-badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;font-size:12px;background:#f3f4f6}.vc-badge.online{background:#ecfdf3;color:#027a48}.vc-badge.offline{background:#f2f4f7;color:#667085}.vc-badge.disabled,.vc-badge.error{background:#fff1f0;color:#b42318}.vc-actions{display:flex;gap:8px;flex-wrap:wrap}.vc-printers{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:10px 0}.vc-printers label{display:flex;gap:7px;align-items:flex-start;font-size:13px}.vc-field{margin:9px 0}.vc-field label{display:block;font-size:12px;color:var(--text-secondary,#777);margin-bottom:5px}.vc-field select,.vc-field input[type=text]{width:100%;max-width:360px;padding:7px 9px;border:1px solid var(--border-color,#ddd);border-radius:7px;background:var(--card-bg,#fff);color:inherit}.vc-section-title{font-size:17px;font-weight:650;margin:0 0 12px}.vc-empty{padding:24px;text-align:center;color:var(--text-secondary,#777)}.vc-status-grid{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 12px;font-size:13px;line-height:1.55}.vc-status-grid .label{color:var(--text-secondary,#777)}.vc-status-grid .value{word-break:break-word}.vc-status-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.vc-note{margin-top:12px;padding:10px 12px;border-radius:9px;background:var(--bg-secondary,#f8fafc);border:1px solid var(--border-color,#e5e7eb);font-size:12px;line-height:1.65;color:var(--text-secondary,#667085)}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="vc-grid">
+  <section class="vc-card">
+    <div class="vc-section-title">局域网自动发现</div>
+    <div class="vc-status-grid">
+      <div class="label">状态</div><div class="value"><span id="vcDiscoveryBadge" class="vc-badge offline">正在检测…</span></div>
+      <div class="label">服务</div><div class="value"><code id="vcDiscoveryService">_easyprinter-share._tcp.local</code></div>
+      <div class="label">NAS 地址</div><div class="value" id="vcDiscoveryAddresses">-</div>
+      <div class="label">API 端口</div><div class="value" id="vcDiscoveryApiPort">6310</div>
+      <div class="label">发现请求</div><div class="value"><span id="vcDiscoveryQueries">0</span> 次 · 已回复 <span id="vcDiscoveryReplies">0</span> 次</div>
+      <div class="label">发布方式</div><div class="value" id="vcDiscoveryMode">-</div>
+      <div class="label">最近错误</div><div class="value" id="vcDiscoveryError">-</div>
+    </div>
+    <div class="vc-status-actions">
+      <button type="button" class="btn btn-primary btn-sm" id="vcRepublishBtn" onclick="republishVirtualDiscovery()">重新发布发现服务</button>
+      <button type="button" class="btn btn-default btn-sm" onclick="loadVirtualDiscovery(true)">刷新状态</button>
+      <a class="btn btn-default btn-sm" href="{{ url_for('connection_guide_page') }}#troubleshoot">连接排查</a>
+    </div>
+    <div class="vc-note">Windows 虚拟客户端仍使用与 Windows 主程序相同的 Virtual Client V2 服务类型。Windows 主程序通常是 8989；飞牛 NAS 的实际 API 端口是 6310，由发现响应直接返回，不会改变 Windows 端连接或打印协议。</div>
+  </section>
+
+  <section class="vc-card">
+    <div class="vc-section-title">安全码加入</div>
+    <div class="vc-code">{{ pairing_code }}</div>
+    <div class="vc-muted">有效期约 {{ (pairing_expires_seconds // 60) + (1 if pairing_expires_seconds % 60 else 0) }} 分钟。使用一次后立即失效；也可以手动生成新安全码。</div>
+    <form method="post" action="{{ url_for('virtual_clients_pairing_code') }}" style="margin-top:12px"><button type="submit" class="btn btn-default btn-sm">生成新安全码</button></form>
+    <div class="vc-note">也可以不输入安全码：Virtual Client 选择“申请加入”，本后台任何已登录页面都会弹出接受/拒绝窗口。</div>
+  </section>
+</div>
+
+<section class="vc-card" style="margin-bottom:18px">
+  <div class="vc-section-title">待批准的加入申请</div>
+  {% if joins %}
+  <div class="vc-table-wrap"><table class="vc-table">
+    <thead><tr><th>客户端</th><th>Windows 信息</th><th>申请打印机</th><th>来源 IP</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for item in joins %}
+      <tr>
+        <td><strong>{{ item.identity.get('client_name') or item.client_id }}</strong><br><span class="vc-muted">{{ item.client_id }}</span></td>
+        <td>{{ item.identity.get('machine_name') or '-' }}<br><span class="vc-muted">{{ item.identity.get('user_domain') }}{% if item.identity.get('user_domain') and item.identity.get('user_name') %}\{% endif %}{{ item.identity.get('user_name') }} · {{ item.identity.get('os_name') or '-' }}</span></td>
+        <td>{{ item.printer_name }}</td><td>{{ item.remote_ip or '-' }}</td>
+        <td><div class="vc-actions">
+          <form method="post" action="{{ url_for('virtual_clients_join_approve', request_id=item.request_id) }}"><button type="submit" class="btn btn-primary btn-sm">批准</button></form>
+          <form method="post" action="{{ url_for('virtual_clients_join_reject', request_id=item.request_id) }}"><input type="hidden" name="reason" value="管理员拒绝了本次加入申请"><button type="submit" class="btn btn-default btn-sm">拒绝</button></form>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="vc-empty">当前没有等待批准的虚拟客户端。</div>{% endif %}
+</section>
+
+<section class="vc-card">
+  <div class="vc-section-title">已授权虚拟终端</div>
+  {% if clients %}
+    {% for client in clients %}
+    <div style="padding:14px 0;{% if not loop.last %}border-bottom:1px solid var(--border-color,#eee);{% endif %}">
+      <div><strong>{{ client.client_name or client.client_id }}</strong> {% if not client.enabled %}<span class="vc-badge disabled">已停用</span>{% elif client.online %}<span class="vc-badge online">在线</span>{% else %}<span class="vc-badge offline">离线</span>{% endif %}
+        <div class="vc-muted">{{ client.client_id }} · {{ client.machine_name or '-' }} · {{ client.last_ip or '-' }}</div>
+        <div class="vc-muted">用户：{% if client.user_domain %}{{ client.user_domain }}\{% endif %}{{ client.user_name or '-' }}　最近心跳：{% if client.last_seen %}{{ client.last_seen|datetimeformat }}{% else %}-{% endif %}</div>
+      </div>
+      <form method="post" action="{{ url_for('virtual_clients_settings', client_id=client.client_id) }}" style="margin-top:12px">
+        <div class="vc-field"><label><input type="checkbox" name="enabled" {% if client.enabled %}checked{% endif %}> 允许此终端连接和打印</label></div>
+        <div class="vc-field"><label><input type="checkbox" name="allow_all" {% if client.allow_all %}checked{% endif %}> 允许使用全部当前及后续新增打印机</label></div>
+        <div class="vc-printers">{% for printer in printers %}<label><input type="checkbox" name="allowed_share_ids" value="{{ printer.share_id }}" {% if client.allow_all or printer.share_id in client.allowed_ids %}checked{% endif %}> <span>{{ printer.printer_name }}{% if not printer.online %}（离线）{% endif %}</span></label>{% endfor %}</div>
+        <div class="vc-field"><label>默认打印机</label><select name="default_share_id">{% for printer in printers %}<option value="{{ printer.share_id }}" {% if printer.share_id == client.share_id %}selected{% endif %}>{{ printer.printer_name }}</option>{% endfor %}</select></div>
+        <div class="vc-field"><label><input type="checkbox" name="default_locked" {% if client.default_locked %}checked{% endif %}> 锁定默认打印机，不允许虚拟客户端自行切换</label></div>
+        <div class="vc-actions"><button type="submit" class="btn btn-primary btn-sm">保存授权</button></div>
+      </form>
+      <form method="post" action="{{ url_for('virtual_clients_delete', client_id=client.client_id) }}" onsubmit="return confirm('确定撤销此虚拟终端授权吗？客户端之后需要重新申请加入。');" style="margin-top:8px"><button type="submit" class="btn btn-default btn-sm">撤销授权</button></form>
+    </div>
+    {% endfor %}
+  {% else %}<div class="vc-empty">尚未授权任何虚拟终端。</div>{% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setDiscoveryText(id,value){var el=document.getElementById(id);if(el)el.textContent=value==null?'-':String(value);}
+function renderVirtualDiscovery(data){
+  data=data||{};
+  var badge=document.getElementById('vcDiscoveryBadge');
+  var ok=!!data.available;
+  if(badge){badge.className='vc-badge '+(ok?'online':'error');badge.textContent=ok?'正常':'异常';}
+  setDiscoveryText('vcDiscoveryService',data.service_type||'_easyprinter-share._tcp.local');
+  setDiscoveryText('vcDiscoveryAddresses',(data.addresses||[]).join(' / ')||'-');
+  setDiscoveryText('vcDiscoveryApiPort',data.api_port||6310);
+  setDiscoveryText('vcDiscoveryQueries',data.queries_seen||0);
+  setDiscoveryText('vcDiscoveryReplies',data.replies_sent||0);
+  var modes=[];if(data.native_responder)modes.push('EasyPrinter 兼容 responder');if(data.avahi_running&&data.avahi_service_file)modes.push('Avahi DNS-SD');
+  setDiscoveryText('vcDiscoveryMode',modes.join(' + ')||'未成功发布');
+  setDiscoveryText('vcDiscoveryError',data.last_error||'-');
+}
+async function loadVirtualDiscovery(silent){
+  try{
+    var r=await fetch('/api/virtual-client/admin/discovery-status',{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+    var d=await r.json();if(!r.ok||d.success===false)throw new Error(d.message||('HTTP '+r.status));renderVirtualDiscovery(d);
+  }catch(e){renderVirtualDiscovery({available:false,last_error:e.message});if(!silent)console.warn(e);}
+}
+async function republishVirtualDiscovery(){
+  var btn=document.getElementById('vcRepublishBtn');if(btn){btn.disabled=true;btn.textContent='正在重新发布…';}
+  try{
+    var r=await fetch('/api/virtual-client/admin/discovery-republish',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+    var d=await r.json();if(!r.ok||d.success===false)throw new Error(d.message||('HTTP '+r.status));renderVirtualDiscovery(d);
+  }catch(e){renderVirtualDiscovery({available:false,last_error:e.message});alert('重新发布失败：'+e.message);}
+  finally{if(btn){btn.disabled=false;btn.textContent='重新发布发现服务';}}
+}
+loadVirtualDiscovery(true);setInterval(function(){loadVirtualDiscovery(true);},10000);
+</script>
+{% endblock %}

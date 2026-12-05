@@ -1,0 +1,15 @@
+{
+  "data-share": {
+    "shares": [
+      {
+        "name": "easyprinter"
+      },
+      {
+        "name": "easyprinter/data"
+      },
+      {
+        "name": "easyprinter/cups"
+      }
+    ]
+  }
+}

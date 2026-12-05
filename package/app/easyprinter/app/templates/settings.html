@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+{% block title %}设置 - EasyPrinter 易打印{% endblock %}
+{% block page_title %}系统设置{% endblock %}
+
+{% block content %}
+<form method="POST" action="{{ url_for('settings_page') }}">
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">🖨️ 打印默认设置</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">默认纸张大小</label>
+            <select name="default_paper_size" class="form-select">
+                <option value="A4" {% if config.default_paper_size=='A4' %}selected{% endif %}>A4</option>
+                <option value="A3" {% if config.default_paper_size=='A3' %}selected{% endif %}>A3</option>
+                <option value="A5" {% if config.default_paper_size=='A5' %}selected{% endif %}>A5</option>
+                <option value="B5" {% if config.default_paper_size=='B5' %}selected{% endif %}>B5</option>
+                <option value="Letter" {% if config.default_paper_size=='Letter' %}selected{% endif %}>Letter</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">默认打印方向</label>
+            <select name="default_orientation" class="form-select">
+                <option value="portrait" {% if config.default_orientation=='portrait' %}selected{% endif %}>纵向</option>
+                <option value="landscape" {% if config.default_orientation=='landscape' %}selected{% endif %}>横向</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">默认颜色模式</label>
+            <select name="default_color_mode" class="form-select">
+                <option value="color" {% if config.default_color_mode=='color' %}selected{% endif %}>彩色</option>
+                <option value="mono" {% if config.default_color_mode=='mono' %}selected{% endif %}>黑白</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">默认双面打印</label>
+            <select name="default_duplex" class="form-select">
+                <option value="none" {% if config.default_duplex=='none' %}selected{% endif %}>不双面</option>
+                <option value="long_edge" {% if config.default_duplex=='long_edge' %}selected{% endif %}>长边翻转</option>
+                <option value="short_edge" {% if config.default_duplex=='short_edge' %}selected{% endif %}>短边翻转</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">默认打印份数</label>
+            <input type="number" name="default_copies" class="form-input" value="{{ config.default_copies or 1 }}" min="1" max="99">
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">🔧 系统设置</div>
+        </div>
+        <div class="form-group">
+            <div class="form-check">
+                <input type="checkbox" name="airprint_enabled" id="airprint" {% if config.airprint_enabled %}checked{% endif %}>
+                <label for="airprint">启用 AirPrint 隔空打印（iOS/macOS自动发现）</label>
+            </div>
+        </div>
+        <div class="form-group">
+            <div class="form-check">
+                <input type="checkbox" name="qr_code_enabled" id="qrcode" {% if config.qr_code_enabled %}checked{% endif %}>
+                <label for="qrcode">启用二维码打印功能</label>
+            </div>
+        </div>
+        <div class="form-group">
+            <div class="form-check">
+                <input type="checkbox" name="auth_enabled" id="authen" {% if config.auth_enabled %}checked{% endif %}>
+                <label for="authen">启用登录认证（关闭则无需密码访问后台）</label>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">自动清理任务记录（小时）</label>
+            <input type="number" name="auto_delete_hours" class="form-input" value="{{ config.auto_delete_jobs_hours or 24 }}" min="1" max="720">
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">📦 耗材监控</div>
+        </div>
+        <div class="form-group">
+            <div class="form-check">
+                <input type="checkbox" name="supplies_monitor_enabled" id="supplies_monitor" {% if config.supplies_monitor_enabled %}checked{% endif %}>
+                <label for="supplies_monitor">启用耗材监控（定时检测墨粉/墨水余量）</label>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">告警阈值（剩余百分比）</label>
+            <input type="number" name="supplies_alert_threshold" class="form-input" value="{{ config.supplies_alert_threshold or 10 }}" min="1" max="50">
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">当耗材剩余低于此值时发送告警通知</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">检测间隔（秒）</label>
+            <input type="number" name="supplies_check_interval" class="form-input" value="{{ config.supplies_check_interval or 600 }}" min="60" max="86400">
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">默认600秒（10分钟），避免频繁调用硬件接口</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">告警冷却时间（秒）</label>
+            <input type="number" name="supplies_alert_cooldown" class="form-input" value="{{ config.supplies_alert_cooldown or 3600 }}" min="60" max="86400">
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">同一耗材告警两次之间的最小间隔，避免消息轰炸</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">SNMP Community</label>
+            <input type="text" name="snmp_community" class="form-input" value="{{ config.snmp_community or 'public' }}" placeholder="public">
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">网络打印机SNMP共同体名，默认为 public</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">单盒预计打印页数</label>
+            <input type="number" name="supplies_page_yield" class="form-input" value="{{ config.supplies_page_yield or 1200 }}" min="100" max="100000">
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">用于根据历史余量变化预估剩余可打印页数。</div>
+        </div>
+        <div style="font-size:12px; color:var(--text-secondary); background:var(--bg-tertiary); padding:10px; border-radius:8px; line-height:1.6;">
+            <b>读取顺序：</b>IPP → SNMP → 厂商工具<br>
+            系统优先通过IPP协议读取精确百分比；IPP不可用时尝试SNMP；最后回退到系统厂商工具检测。结果会缓存5分钟避免高频调用。
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">🔔 通知推送</div>
+        </div>
+        <div style="font-size:12px; color:var(--text-secondary); margin-bottom:12px; line-height:1.6;">
+            配置以下任一推送渠道后，耗材低于阈值将自动发送提醒。请自行到对应平台注册并填写密钥/Key。
+        </div>
+
+        <div style="border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin-bottom:8px;">
+                <div class="form-check">
+                    <input type="checkbox" name="bark_enabled" id="bark_en" {% if config.bark_enabled %}checked{% endif %}>
+                    <label for="bark_en"><b>📱 Bark</b>（iOS推送）</label>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label" style="font-size:12px;">服务器地址</label>
+                <input type="text" name="bark_server" class="form-input" value="{{ config.bark_server or 'https://api.day.app' }}" placeholder="https://api.day.app">
+            </div>
+            <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label" style="font-size:12px;">设备Key</label>
+                <input type="text" name="bark_key" class="form-input" value="{{ config.bark_key or '' }}" placeholder="你的Bark设备Key">
+            </div>
+            <div style="display:flex; gap:8px; align-items:flex-end;">
+                <div class="form-group" style="margin-bottom:0; flex:1;">
+                    <label class="form-label" style="font-size:12px;">提示音</label>
+                    <input type="text" name="bark_sound" class="form-input" value="{{ config.bark_sound or 'alarm' }}" placeholder="alarm">
+                </div>
+                <button type="button" class="btn btn-default btn-sm" onclick="testNotification('bark')">测试</button>
+            </div>
+        </div>
+
+        <div style="border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin-bottom:8px;">
+                <div class="form-check">
+                    <input type="checkbox" name="pushdeer_enabled" id="pd_en" {% if config.pushdeer_enabled %}checked{% endif %}>
+                    <label for="pd_en"><b>🦌 PushDeer</b>（多平台推送）</label>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label" style="font-size:12px;">服务器地址</label>
+                <input type="text" name="pushdeer_server" class="form-input" value="{{ config.pushdeer_server or 'https://api2.pushdeer.com' }}" placeholder="https://api2.pushdeer.com">
+            </div>
+            <div style="display:flex; gap:8px; align-items:flex-end;">
+                <div class="form-group" style="margin-bottom:0; flex:1;">
+                    <label class="form-label" style="font-size:12px;">PushKey</label>
+                    <input type="text" name="pushdeer_key" class="form-input" value="{{ config.pushdeer_key or '' }}" placeholder="你的PushDeer Key">
+                </div>
+                <button type="button" class="btn btn-default btn-sm" onclick="testNotification('pushdeer')">测试</button>
+            </div>
+        </div>
+
+        <div style="border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin-bottom:8px;">
+                <div class="form-check">
+                    <input type="checkbox" name="serverchan_enabled" id="sc_en" {% if config.serverchan_enabled %}checked{% endif %}>
+                    <label for="sc_en"><b>💬 Server酱（ServerChan）</b></label>
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:flex-end;">
+                <div class="form-group" style="margin-bottom:0; flex:1;">
+                    <label class="form-label" style="font-size:12px;">SendKey</label>
+                    <input type="text" name="serverchan_key" class="form-input" value="{{ config.serverchan_key or '' }}" placeholder="你的Server酱 SendKey">
+                </div>
+                <button type="button" class="btn btn-default btn-sm" onclick="testNotification('serverchan')">测试</button>
+            </div>
+        </div>
+        <div id="notify-test-result" style="font-size:12px; margin-top:6px;"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">🔒 管理员账户</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">用户名</label>
+            <input type="text" name="new_username" class="form-input" value="{{ config.username or 'admin' }}" placeholder="管理员用户名">
+        </div>
+        <div class="form-group">
+            <label class="form-label">新密码</label>
+            <input type="password" name="new_password" class="form-input" placeholder="留空则不修改密码" autocomplete="new-password">
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">
+                默认账号: admin / admin123。上传打印页面始终无需登录即可访问。
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">确认新密码</label>
+            <input type="password" name="confirm_password" class="form-input" placeholder="再次输入新密码" autocomplete="new-password">
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">☁️ 易打印云端 / 微信小程序</div>
+        </div>
+        <div style="font-size:12px;color:var(--text-secondary);line-height:1.7;margin-bottom:12px;">
+            飞牛 NAS 作为独立打印终端接入现有云服务器，会员、设备绑定、打印次数与 Windows 客户端共用同一套系统。
+            Office 原文件从云端下载后仍在本 NAS 使用 LibreOffice 转换，不在云服务器转换。
+        </div>
+        <table style="width:100%;">
+            <tr><td style="color:var(--text-secondary);padding:6px 0;">设备来源</td><td><b>飞牛 NAS（fnOS）</b></td></tr>
+            <tr><td style="color:var(--text-secondary);padding:6px 0;">设备 ID</td><td><code id="cloud-device-id">{{ cloud_status.device_id }}</code></td></tr>
+            <tr><td style="color:var(--text-secondary);padding:6px 0;">云端状态</td><td><span id="cloud-online" class="pill {{ 'pill-success' if cloud_status.online else 'pill-default' }}">{{ '已连接' if cloud_status.online else '连接中/离线' }}</span></td></tr>
+            <tr><td style="color:var(--text-secondary);padding:6px 0;">云服务器</td><td id="cloud-api-url">{{ cloud_status.api_url }}</td></tr>
+            <tr><td style="color:var(--text-secondary);padding:6px 0;">最近错误</td><td id="cloud-last-error" style="word-break:break-all;">{{ cloud_status.last_error or '-' }}</td></tr>
+        </table>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-default" onclick="refreshCloudStatus()">刷新连接状态</button>
+            <button type="button" class="btn btn-primary" onclick="createCloudBindCode()">生成小程序绑定码</button>
+        </div>
+        <div id="cloud-bind-result" style="display:none;margin-top:14px;padding:14px;border:1px solid var(--border-color);border-radius:10px;text-align:center;">
+            <img id="cloud-bind-image" alt="小程序绑定码" style="width:220px;max-width:100%;background:#fff;border-radius:8px;">
+            <div id="cloud-bind-expire" style="font-size:12px;color:var(--text-secondary);margin-top:8px;"></div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">使用微信扫一扫完成设备绑定，绑定后可直接使用现有会员与打印次数。</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">ℹ️ 系统信息</div>
+        </div>
+        <table style="width:100%;">
+            <tr><td style="color:var(--text-secondary); padding: 6px 0;">版本</td><td>EasyPrinter fnOS v{{ APP_VERSION }}</td></tr>
+            <tr><td style="color:var(--text-secondary); padding: 6px 0;">Web端口</td><td>6310</td></tr>
+            <tr><td style="color:var(--text-secondary); padding: 6px 0;">上传页面</td><td><a href="{{ url_for('upload_page') }}" target="_blank">{{ url_for('upload_page') }}</a></td></tr>
+            <tr><td style="color:var(--text-secondary); padding: 6px 0;">CUPS状态</td><td><span class="pill pill-success">运行中</span></td></tr>
+            <tr><td style="color:var(--text-secondary); padding: 6px 0;">文档转换</td><td>LibreOffice</td></tr>
+            <tr><td style="color:var(--text-secondary); padding: 6px 0;">AirPrint</td><td>{% if config.airprint_enabled %}<span class="pill pill-success">已启用</span>{% else %}<span class="pill pill-default">已关闭</span>{% endif %}</td></tr>
+        </table>
+    </div>
+</div>
+
+<div style="margin-top: 16px; display: flex; gap: 10px;">
+    <button type="submit" class="btn btn-primary btn-lg">💾 保存设置</button>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-default btn-lg">取消</a>
+</div>
+</form>
+
+<script>
+function testNotification(channel) {
+    var resultEl = document.getElementById('notify-test-result');
+    resultEl.innerHTML = '<span style="color:var(--text-secondary);">正在发送测试消息...</span>';
+    fetch('{{ url_for("api_test_notification") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({channel: channel})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.sent) {
+            resultEl.innerHTML = '<span style="color:#16a34a;">✓ 测试消息发送成功！请检查你的' + channel + '是否收到通知。</span>';
+        } else {
+            var msg = '发送失败';
+            if (data.results && data.results[channel]) {
+                msg += ': ' + data.results[channel].message;
+            } else if (data.reason) {
+                msg += ': ' + data.reason;
+            }
+            resultEl.innerHTML = '<span style="color:#dc2626;">✗ ' + msg + '</span>';
+        }
+    })
+    .catch(function(e) {
+        resultEl.innerHTML = '<span style="color:#dc2626;">✗ 请求失败: ' + e.message + '</span>';
+    });
+}
+
+
+function refreshCloudStatus() {
+    fetch('/api/cloud/status')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+          document.getElementById('cloud-device-id').textContent = data.device_id || '-';
+          document.getElementById('cloud-api-url').textContent = data.api_url || '-';
+          document.getElementById('cloud-last-error').textContent = data.last_error || '-';
+          var el = document.getElementById('cloud-online');
+          el.textContent = data.online ? '已连接' : '连接中/离线';
+          el.className = 'pill ' + (data.online ? 'pill-success' : 'pill-default');
+      })
+      .catch(function(e) {
+          document.getElementById('cloud-last-error').textContent = '状态读取失败: ' + e.message;
+      });
+}
+
+function createCloudBindCode() {
+    var box = document.getElementById('cloud-bind-result');
+    var expire = document.getElementById('cloud-bind-expire');
+    box.style.display = 'block';
+    expire.textContent = '正在生成绑定码...';
+    fetch('/api/cloud/bind-code', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})
+      .then(function(r) { return r.json().then(function(data) { return {ok:r.ok, data:data}; }); })
+      .then(function(result) {
+          if (!result.ok || !result.data.success) throw new Error(result.data.message || result.data.error_code || '生成失败');
+          var data = result.data.data || {};
+          if (!data.qrcode_png_base64) throw new Error('云服务器未返回小程序码');
+          document.getElementById('cloud-bind-image').src = 'data:image/png;base64,' + data.qrcode_png_base64;
+          expire.textContent = '有效期至：' + (data.expires_at || '约 5 分钟');
+      })
+      .catch(function(e) {
+          document.getElementById('cloud-bind-image').removeAttribute('src');
+          expire.textContent = '生成失败：' + e.message;
+      });
+}
+
+document.querySelector('form').addEventListener('submit', function(e) {
+    var pwd = document.querySelector('input[name="new_password"]').value;
+    var confirm = document.querySelector('input[name="confirm_password"]').value;
+    if (pwd && pwd !== confirm) {
+        e.preventDefault();
+        alert('两次输入的密码不一致');
+        return false;
+    }
+    if (pwd && pwd.length < 6) {
+        e.preventDefault();
+        alert('密码长度至少6位');
+        return false;
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,782 @@
+{% extends "base.html" %}
+{% block title %}打印机管理 - EasyPrinter 易打印{% endblock %}
+{% block page_title %}打印机管理{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">已添加的打印机</div>
+        <div style="display:flex; gap:8px;">
+            <button class="btn btn-primary btn-sm scan-btn" id="scanBtn" onclick="scanDevices()">
+                🔍 扫描设备并添加
+            </button>
+            <button class="btn btn-default btn-sm" onclick="toggleAdvanced()">⚙️ 高级选项</button>
+            <button class="btn btn-default btn-sm" onclick="showDebug()" title="查看USB诊断信息">🔧 诊断</button>
+        </div>
+    </div>
+
+    {% if printers %}
+    {% for p in printers %}
+    <div class="printer-card">
+        <div class="printer-info">
+            <div class="printer-icon">🖨️</div>
+            <div>
+                <div class="printer-name">
+                    {{ p.display_name }}
+                    {% if p.is_default %}<span class="badge-default-badge">默认</span>{% endif %}
+                    {% if p.is_shared %}<span class="device-badge network" style="margin-left:4px;">已共享</span>{% endif %}
+                </div>
+                <div class="printer-meta">
+                    {{ p.name }} · {{ p.location or '未设置位置' }}
+                    {% if p.device_uri %} · {{ p.device_uri[:80] }}{% endif %}
+                </div>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            {% if p.state == 'idle' %}
+            <span class="pill pill-success">● 空闲</span>
+            {% elif p.state == 'printing' %}
+            <span class="pill pill-processing">● 打印中</span>
+            {% else %}
+            <span class="pill pill-error">● 已停止</span>
+            {% endif %}
+            <div class="printer-actions">
+                {% if not p.is_default %}
+                <form method="POST" action="{{ url_for('set_default_printer', name=p.name) }}" style="display:inline;">
+                    <button type="submit" class="btn btn-default btn-sm">设为默认</button>
+                </form>
+                {% endif %}
+                <form method="POST" action="{{ url_for('test_page', name=p.name) }}" style="display:inline;">
+                    <button type="submit" class="btn btn-primary btn-sm">🖨️ 打印测试页</button>
+                </form>
+                <button type="button" class="btn btn-default btn-sm" onclick="refreshSupplies('{{ p.name }}', this)">🔄 检测耗材</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deletePrinter('{{ p.name|e }}', this)">删除</button>
+            </div>
+        </div>
+        {% if p.supplies and p.supplies.has_data and p.supplies.supplies %}
+        <div class="supplies-bar" data-printer="{{ p.name }}" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--text-secondary); margin-bottom:6px;">
+                <span>📦 耗材状态</span>
+                <span style="font-size:11px; opacity:0.7;">(来源: {{ p.supplies.source }})</span>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                {% for sup in p.supplies.supplies %}
+                {% set pct = sup.level_percent %}
+                {% set pct_display = (pct ~ '%') if pct >= 0 else '未知' %}
+                {% if pct < 0 %}
+                {% set bar_color = '#94a3b8' %}
+                {% elif pct <= 10 %}
+                {% set bar_color = '#dc2626' %}
+                {% elif pct <= 25 %}
+                {% set bar_color = '#f59e0b' %}
+                {% else %}
+                {% set bar_color = '#16a34a' %}
+                {% endif %}
+                <div style="min-width:140px; flex:1; max-width:220px; background:var(--bg-tertiary); border-radius:8px; padding:8px 10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px;" title="{{ sup.name }}">{{ sup.name }}</span>
+                        <span style="font-size:12px; font-weight:600; color:{% if pct < 0 %}#94a3b8{% elif pct <= 10 %}#dc2626{% elif pct <= 25 %}#f59e0b{% else %}#16a34a{% endif %};">
+                            {% if sup.low %}⚠{% endif %} {{ pct_display }}
+                        </span>
+                    </div>
+                    <div style="background:var(--border-color); border-radius:4px; height:6px; overflow:hidden;">
+                        {% if pct >= 0 %}
+                        <div style="height:100%; width:{{ pct }}%; background:{{ bar_color }}; border-radius:4px; transition:width 0.3s;"></div>
+                        {% else %}
+                        <div style="height:100%; width:100%; background:repeating-linear-gradient(45deg,#94a3b8,#94a3b8 4px,#cbd5e1 4px,#cbd5e1 8px); border-radius:4px;"></div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="supplies-bar" data-printer="{{ p.name }}" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);">
+            <div style="font-size:12px; color:var(--text-secondary);">
+                📦 耗材状态：{% if p.supplies and p.supplies.source == 'none' %}暂未读取（点击"检测耗材"手动刷新）{% else %}未获取到耗材数据（本地USB打印机可能不支持）{% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">🖨️</div>
+        <p>暂无打印机，请点击"扫描设备并添加"自动检测打印机</p>
+        <button class="btn btn-primary" style="margin-top:12px;" onclick="scanDevices()">🔍 立即扫描设备</button>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card" id="devicesCard" style="display:none;">
+    <div class="card-header">
+        <div class="card-title">🔌 发现的设备</div>
+        <button class="btn btn-default btn-sm" onclick="document.getElementById('devicesCard').style.display='none'">关闭</button>
+    </div>
+    <div id="deviceList" class="device-list">
+        <div style="text-align:center; padding:20px; color:var(--text-secondary);">正在扫描...</div>
+    </div>
+    <div class="install-status" id="installStatus"></div>
+</div>
+
+<div id="advancedSection" style="display:none;">
+
+<div class="card" id="addForm">
+    <div class="card-header">
+        <div class="card-title">➕ 手动添加打印机</div>
+    </div>
+    <form method="POST" action="{{ url_for('add_printer') }}" id="addPrinterForm">
+        <input type="hidden" name="auto_name" id="auto_name" value="">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">打印机名称 *</label>
+                <input type="text" name="name" id="printer_name" class="form-input" placeholder="如: HP_LaserJet" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">显示名称</label>
+                <input type="text" name="description" id="printer_desc" class="form-input" placeholder="如: 惠普激光打印机">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">连接URI</label>
+                <input type="text" name="device_uri" id="device_uri" class="form-input" placeholder="usb://... 或 socket://192.168.1.100:9100">
+            </div>
+            <div class="form-group">
+                <label class="form-label">位置</label>
+                <input type="text" name="location" class="form-input" placeholder="如: 办公室">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">驱动 (PPD文件) <span style="font-weight:normal; color:var(--text-secondary); font-size:12px;">留空则自动匹配最优驱动</span></label>
+            <select name="ppd_file" id="ppd_select" class="form-select">
+                <option value="">自动匹配最优驱动（推荐）</option>
+                {% for d in drivers[:150] %}
+                <option value="{{ d }}">{{ d }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <button type="submit" class="btn btn-primary">添加打印机</button>
+            <button type="button" class="btn btn-default" onclick="scanDevices()">🔍 重新扫描设备</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">📦 厂商驱动导入（建议在“驱动管理”统一维护）</div>
+    </div>
+    <div style="font-size:13px; color:var(--text-secondary); margin-bottom:12px; line-height:1.7;">
+        如果系统自动扫描未找到合适驱动，可从打印机厂商官网下载 Linux 驱动后在这里上传安装。支持格式：
+        <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="pill pill-default">.ppd</span>
+            <span class="pill pill-default">.ppd.gz</span>
+            <span class="pill pill-default">.deb</span>
+            <span class="pill pill-default">.rpm</span>
+            <span class="pill pill-default">.tar.gz</span>
+            <span class="pill pill-default">.tar.bz2</span>
+            <span class="pill pill-default">.tar.xz</span>
+            <span class="pill pill-default">.zip</span>
+            <span class="pill pill-default">.sh</span>
+        </div>
+        <div style="margin-top:8px;">系统会自动解压并安装PPD描述文件、过滤器和后端程序，安装后重新扫描即可选用新驱动。</div>
+    </div>
+    <div style="border:2px dashed var(--border-color); border-radius:10px; padding:24px; text-align:center; transition:border-color 0.2s;" id="driverDropZone">
+        <div style="font-size:40px; margin-bottom:8px;">📤</div>
+        <div style="margin-bottom:10px; font-weight:500;">将驱动文件拖拽到此处，或</div>
+        <label class="btn btn-primary" style="cursor:pointer; display:inline-block;">
+            选择文件
+            <input type="file" id="driverFileInput" accept=".ppd,.ppd.gz,.deb,.rpm,.tar,.tar.gz,.tgz,.tar.bz2,.tbz2,.tar.xz,.txz,.zip,.sh" style="display:none;" onchange="uploadDriver(this.files[0])">
+        </label>
+        <div id="driverUploadStatus" style="margin-top:12px; font-size:13px;"></div>
+    </div>
+    <div id="driverInstallLog" style="display:none; margin-top:12px; background:#1a1a2e; color:#e0e0e0; padding:14px; border-radius:8px; font-family:monospace; font-size:12px; max-height:300px; overflow-y:auto; white-space:pre-wrap; line-height:1.6;"></div>
+</div>
+
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">💻 Windows/Mac 客户端</div>
+    </div>
+    <div class="download-section">
+        <div class="download-card">
+            <div class="dl-icon">🪟</div>
+            <div class="dl-title">Windows 虚拟打印机客户端</div>
+            <div class="dl-desc">安装后可在任意Windows程序中直接打印到本服务器</div>
+            <a href="{{ url_for('clients_page') }}" class="btn btn-primary">前往下载</a>
+        </div>
+        <div class="download-card">
+            <div class="dl-icon">🌐</div>
+            <div class="dl-title">IPP 网络打印</div>
+            <div class="dl-desc">Windows/Mac可直接添加网络打印机，无需安装客户端</div>
+            <button type="button" class="btn btn-default" onclick="document.getElementById('ippInfo').style.display='block'">查看说明</button>
+        </div>
+    </div>
+    <div class="network-print-info" id="ippInfo" style="display:none;">
+        <h4>IPP 网络打印机添加方法</h4>
+        <p><strong>Windows：</strong>设置 → 设备 → 打印机和扫描仪 → 添加打印机 → 我需要的打印机不在列表中 → 使用TCP/IP地址或主机名添加打印机 → 输入服务器IP，协议选择IPP</p>
+        <p style="margin-top:8px;"><strong>打印机地址：</strong><code>ipp://{{ ip }}:631/printers/打印机名称</code></p>
+        <p style="margin-top:8px;"><strong>Mac：</strong>系统偏好设置 → 打印机与扫描仪 → + → IP → 协议选择IPP，输入地址即可</p>
+        <p style="margin-top:8px;"><strong>iPhone/iPad：</strong>开启AirPrint后可自动发现（在设置中启用）</p>
+    </div>
+</div>
+
+<div class="card" id="debugCard" style="display:none;">
+    <div class="card-header">
+        <div class="card-title">🔧 USB诊断信息</div>
+        <button class="btn btn-default btn-sm" onclick="document.getElementById('debugCard').style.display='none'">关闭</button>
+    </div>
+    <div id="debugContent" style="font-family: monospace; font-size: 12px; max-height: 400px; overflow-y: auto; background: #1a1a2e; color: #e0e0e0; padding: 16px; border-radius: 6px; white-space: pre-wrap; line-height: 1.6;">
+        正在加载诊断信息...
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var ipAddr = '{{ ip }}';
+
+function getLocalIP() {
+    return ipAddr || window.location.hostname;
+}
+
+function toggleAdvanced() {
+    var sec = document.getElementById('advancedSection');
+    sec.style.display = (sec.style.display === 'none' || !sec.style.display) ? 'block' : 'none';
+}
+
+function scanDevices() {
+    var btn = document.getElementById('scanBtn');
+    var card = document.getElementById('devicesCard');
+    var list = document.getElementById('deviceList');
+
+    btn.classList.add('scanning');
+    btn.innerHTML = '⏳ 扫描中...';
+    card.style.display = 'block';
+    list.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-secondary);">正在扫描设备，请稍候...</div>';
+
+    fetch('/api/devices')
+        .then(function(r) {
+            var ct = r.headers.get('content-type') || '';
+            if (ct.indexOf('json') === -1) {
+                return r.text().then(function(text) {
+                    throw new Error('服务器返回非JSON (HTTP ' + r.status + '): ' + text.substring(0, 300));
+                });
+            }
+            return r.json();
+        })
+        .then(function(devices) {
+            window.discoveredDevices = devices;
+            btn.classList.remove('scanning');
+            btn.innerHTML = '🔍 扫描设备并添加';
+
+            if (!devices || devices.length === 0) {
+                list.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-secondary);">未发现设备，请确保USB打印机已连接或网络畅通。<br><br><button class="btn btn-default btn-sm" onclick="toggleAdvanced(); document.getElementById(\'addForm\').scrollIntoView({behavior:\'smooth\'});">手动添加打印机</button></div>';
+                return;
+            }
+
+            var html = '';
+            devices.forEach(function(d, idx) {
+                var typeLabel = d.type === 'usb' ? 'USB' : (d.type === 'network' ? '网络' : (d.type === 'airprint' ? 'AirPrint' : d.type.toUpperCase()));
+                var typeClass = d.type === 'usb' ? 'usb' : 'network';
+                var driverInfo = '';
+                var driverName = d.recommended_driver || '';
+                var shortDriver = driverName;
+                if (shortDriver && shortDriver.length > 70) shortDriver = shortDriver.substring(0, 70) + '...';
+                var confidence = Math.round((d.recommended_confidence || 0) * 100);
+                if (d.auto_add_safe && d.recommended_driver) {
+                    driverInfo = '<div class="driver-status found">✓ 推荐驱动：<strong>' + escapeHtml(shortDriver) + '</strong> · 置信度 ' + confidence + '%</div>';
+                } else {
+                    driverInfo = '<div class="driver-status notfound">⚠ ' + escapeHtml(d.driver_warning || '未找到高置信度型号驱动，为避免空白页/乱码，不会自动套用通用驱动。') + '</div>';
+                }
+
+                var candidates = d.driver_candidates || [];
+                var driverChooser = '<div style="margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+                    '<label style="font-size:12px; color:var(--text-secondary);">驱动方案</label>' +
+                    '<select class="form-select" id="driver_' + idx + '" style="max-width:360px; padding:5px 8px; font-size:12px;">';
+                if (candidates.length === 0) {
+                    driverChooser += '<option value="everywhere">自动尝试 Driverless / 通用驱动</option>';
+                } else {
+                    candidates.forEach(function(c) {
+                        var confidence = Math.round((c.confidence || 0) * 100);
+                        driverChooser += '<option value="' + escapeHtml(c.driver || 'everywhere') + '">' +
+                            escapeHtml(c.driver || 'everywhere') + ' · ' + escapeHtml(c.reason || '') + ' · ' + confidence + '%</option>';
+                    });
+                }
+                driverChooser += '</select></div>';
+
+                var devId = 'dev_' + idx;
+                html += '<div class="device-item ' + typeClass + '" id="' + devId + '">' +
+                    '<div class="device-info">' +
+                        '<div class="device-name">' +
+                            '<strong>' + escapeHtml(d.display_name || d.uri.substring(0, 50)) + '</strong>' +
+                            '<span class="device-badge' + (d.type === 'network' ? ' network' : '') + '">' + typeLabel + '</span>' +
+                        '</div>' +
+                        '<div class="device-uri" style="font-family:monospace; font-size:12px; word-break:break-all;">' + escapeHtml(d.uri) + '</div>' +
+                        driverInfo +
+                        driverChooser +
+                        '<div class="quickadd-result" id="qa_' + idx + '" style="display:none; margin-top:8px;"></div>' +
+                    '</div>' +
+                    '<div class="quickadd-btn-area" id="qabtn_' + idx + '">' +
+                        '<button class="btn btn-default btn-sm" style="margin-right:6px;" onclick="aiDiagnoseDevice(' + idx + ', this)">AI 诊断</button>' +
+                        (d.auto_add_safe ?
+                          '<button class="btn btn-primary btn-sm" onclick="quickAdd(\'' + encodeURIComponent(d.uri) + '\', \'' + escapeJs(d.make_model || d.display_name || '') + '\', \'' + escapeJs(d.recommended_driver || '') + '\', ' + idx + ')">⚡ 一键添加</button>' :
+                          '<a class="btn btn-primary btn-sm" href="/drivers">先安装/导入驱动</a>') +
+                    '</div>' +
+                '</div>';
+            });
+            list.innerHTML = html;
+        })
+        .catch(function(err) {
+            btn.classList.remove('scanning');
+            btn.innerHTML = '🔍 扫描设备并添加';
+            list.innerHTML = '<div style="text-align:center; padding:20px; color:var(--error);">扫描失败: ' + escapeHtml(err.message) + '</div>';
+        });
+}
+
+function escapeHtml(s) {
+    if (!s) return '';
+    var div = document.createElement('div');
+    div.appendChild(document.createTextNode(s));
+    return div.innerHTML;
+}
+
+function escapeJs(s) {
+    if (!s) return '';
+    return s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '');
+}
+
+function aiDiagnoseDevice(idx, btn) {
+    var device = (window.discoveredDevices || [])[idx];
+    var result = document.getElementById('qa_' + idx);
+    if (!device || !result) return;
+    btn.disabled = true;
+    btn.textContent = '诊断中...';
+    result.style.display = 'block';
+    result.textContent = '正在分析打印机协议、PPD 和 CUPS 日志...';
+    fetch('/api/drivers/ai-diagnose', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({printer: {
+            name: device.display_name || '',
+            make_model: device.make_model || device.display_name || '',
+            device_uri: device.uri || ''
+        }})
+    }).then(function(r) { return r.json(); }).then(function(data) {
+        if (!data.success) throw new Error(data.message || '诊断失败');
+        var value = data.result || {};
+        var local = value.local || {};
+        var ai = value.ai;
+        result.innerHTML = '<strong>本地建议：</strong> ' + escapeHtml(local.local_recommendation || '通用驱动') +
+            (ai ? '<br><strong>AI 建议：</strong> ' + escapeHtml(ai.summary || JSON.stringify(ai)) :
+                  '<br><span style="color:var(--text-secondary);">' + escapeHtml(value.message || '未启用 AI，将使用本地规则') + '</span>');
+    }).catch(function(err) {
+        result.innerHTML = '<span style="color:var(--error);">诊断失败：' + escapeHtml(err.message) + '</span>';
+    }).finally(function() {
+        btn.disabled = false;
+        btn.textContent = 'AI 诊断';
+    });
+}
+
+function quickAdd(uriEnc, displayName, driver, idx) {
+    var uri = decodeURIComponent(uriEnc);
+    var btnArea = document.getElementById('qabtn_' + idx);
+    var result = document.getElementById('qa_' + idx);
+    if (!btnArea) return;
+    btnArea.innerHTML = '<button class="btn btn-default btn-sm" disabled>⏳ 添加中...</button>';
+    result.style.display = 'none';
+    result.className = 'quickadd-result';
+    result.innerHTML = '';
+
+    var payload = {
+        device_uri: uri,
+        display_name: displayName || '',
+        driver: (document.getElementById('driver_' + idx) || {}).value || driver || ''
+    };
+
+    fetch('/api/printers/quick-add', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    })
+    .then(function(r) { return r.json().then(function(d) { return {ok: r.ok, data: d}; }); })
+    .then(function(res) {
+        if (res.ok && res.data && res.data.success) {
+            btnArea.innerHTML = '<span style="color:#16a34a; font-size:13px; font-weight:600;">✓ 已添加</span>';
+            result.style.display = 'block';
+            result.className = 'quickadd-result alert-success';
+            var pname = res.data.printer_name || displayName;
+            result.innerHTML = '<div style="padding:8px 12px; background:#dcfce7; border-radius:6px; color:#15803d; font-size:13px; line-height:1.6;">' +
+                '✅ <strong>打印机 "' + escapeHtml(pname) + '" 添加成功！</strong><br>' +
+                '驱动: ' + escapeHtml(res.data.driver_used || '自动匹配') + '<br>' +
+                '<div style="margin-top:6px; display:flex; gap:8px;">' +
+                    '<button class="btn btn-primary btn-sm" onclick="printTestAfterAdd(\'' + escapeJs(pname) + '\')">🖨️ 立即打印测试页</button>' +
+                    '<button class="btn btn-default btn-sm" onclick="location.reload()">完成</button>' +
+                '</div>' +
+            '</div>';
+        } else {
+            var msg = (res.data && res.data.message) ? res.data.message : '添加失败';
+            btnArea.innerHTML = (res.data && res.data.needs_driver) ?
+                '<a class="btn btn-primary btn-sm" href="/drivers">打开驱动管理</a>' :
+                '<button class="btn btn-primary btn-sm" onclick="quickAdd(\'' + uriEnc + '\', \'' + escapeJs(displayName) + '\', \'' + escapeJs(driver) + '\', ' + idx + ')">重试</button>';
+            result.style.display = 'block';
+            result.className = 'quickadd-result alert-error';
+            result.innerHTML = '<div style="padding:8px 12px; background:#fee2e2; border-radius:6px; color:#b91c1c; font-size:13px;">❌ ' + escapeHtml(msg) + '</div>';
+        }
+    })
+    .catch(function(err) {
+        btnArea.innerHTML = '<button class="btn btn-primary btn-sm" onclick="quickAdd(\'' + uriEnc + '\', \'' + escapeJs(displayName) + '\', \'' + escapeJs(driver) + '\', ' + idx + ')">重试</button>';
+        result.style.display = 'block';
+        result.className = 'quickadd-result alert-error';
+        result.innerHTML = '<div style="padding:8px 12px; background:#fee2e2; border-radius:6px; color:#b91c1c; font-size:13px;">❌ 请求失败: ' + escapeHtml(err.message) + '</div>';
+    });
+}
+
+function printTestAfterAdd(printerName) {
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/printers/' + encodeURIComponent(printerName) + '/test';
+    document.body.appendChild(form);
+    form.submit();
+    setTimeout(function() { location.reload(); }, 1500);
+}
+
+function selectDevice(uri, displayName, driver) {
+    document.getElementById('advancedSection').style.display = 'block';
+    document.getElementById('addForm').style.display = 'block';
+    document.getElementById('device_uri').value = uri;
+    document.getElementById('devicesCard').style.display = 'none';
+
+    if (displayName) {
+        var safeName = displayName.replace(/[^a-zA-Z0-9_\u4e00-\u9fa5]/g, '_').substring(0, 30);
+        document.getElementById('printer_name').value = safeName;
+        document.getElementById('printer_desc').value = displayName;
+        document.getElementById('auto_name').value = safeName;
+    }
+
+    if (driver) {
+        var sel = document.getElementById('ppd_select');
+        for (var i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value === driver || sel.options[i].text.indexOf(driver) >= 0) {
+                sel.selectedIndex = i;
+                break;
+            }
+        }
+    }
+    document.getElementById('addForm').scrollIntoView({behavior: 'smooth'});
+}
+
+function installDriver(brand, linkEl) {
+    var status = document.getElementById('installStatus');
+    status.className = 'install-status show loading';
+    status.textContent = '正在安装 ' + brand + ' 驱动，请稍候...';
+
+    fetch('/api/drivers/install', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({brand: brand})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) {
+            status.className = 'install-status show success';
+            status.textContent = '✓ ' + data.message;
+            if (linkEl) {
+                linkEl.parentElement.className = 'driver-status found';
+                linkEl.parentElement.textContent = '✓ 驱动已安装，请重新扫描选择';
+            }
+            setTimeout(function() { scanDevices(); }, 1500);
+        } else {
+            status.className = 'install-status show error';
+            status.textContent = '✗ ' + data.message;
+        }
+    })
+    .catch(function(err) {
+        status.className = 'install-status show error';
+        status.textContent = '安装失败: ' + err.message;
+    });
+}
+
+function showDebug() {
+    var card = document.getElementById('debugCard');
+    var content = document.getElementById('debugContent');
+    card.style.display = 'block';
+    content.textContent = '正在加载诊断信息...';
+
+    fetch('/api/debug/usb')
+        .then(function(r) {
+            var ct = r.headers.get('content-type') || '';
+            if (ct.indexOf('json') === -1) {
+                return r.text().then(function(text) {
+                    throw new Error('服务器返回了非JSON响应 (HTTP ' + r.status + '):\n' + text.substring(0, 500));
+                });
+            }
+            if (r.status === 401) {
+                content.textContent = '需要登录后才能查看诊断信息。请刷新页面重新登录。';
+                return null;
+            }
+            return r.json();
+        })
+        .then(function(data) {
+            if (!data) return;
+            if (data.error && !data.cups_running && !data.lsusb_stdout) {
+                var errOutput = '服务器错误: ' + data.error + '\n\n';
+                if (data.traceback) errOutput += data.traceback;
+                content.textContent = errOutput;
+                return;
+            }
+            var output = '=== EasyPrinter USB 诊断信息 ===\n\n';
+            output += '服务器IP: ' + (data.server_ip || 'unknown') + '\n';
+            output += 'CUPS运行中: ' + (data.cups_running ? '是 ✓ (PID: ' + (data.cupsd_pids||'') + ')' : '否 ✗') + '\n';
+            if (data.lpstat_r) output += 'lpstat -r: ' + data.lpstat_r.trim() + '\n';
+            output += '/dev/bus/usb 存在: ' + (data.dev_bus_usb_exists ? '是 ✓' : '否 ✗') + '\n';
+            output += '/dev/usb 存在: ' + (data.dev_usb_exists ? '是' : '否') + '\n';
+            output += 'USB设备节点数: ' + (data.usb_dev_nodes ? data.usb_dev_nodes.length : 0) + '\n';
+            output += 'CUPS USB后端存在: ' + (data.usb_backend_exists ? '是 ✓ (' + (data.usb_backend_path||'') + ')' : '否 ✗') + '\n';
+            if (data.usb_backend_exists) {
+                output += 'USB后端可执行: ' + (data.usb_backend_executable ? '是 ✓' : '否 ✗') + '\n';
+            }
+            output += '\n';
+
+            if (data.usb_backend_output) {
+                output += '--- CUPS USB后端直接调用输出 ---\n';
+                output += data.usb_backend_output + '\n';
+                if (data.usb_backend_stderr) output += 'stderr: ' + data.usb_backend_stderr + '\n';
+                output += '\n';
+            }
+
+            output += '--- lsusb 输出 ---\n';
+            if (data.lsusb_error) {
+                output += 'lsusb错误: ' + data.lsusb_error + '\n';
+            } else {
+                output += (data.lsusb_stdout || '(无输出)') + '\n';
+            }
+            output += '\n';
+
+            output += '--- lpinfo -v 返回码: ' + data.lpinfo_returncode + ' ---\n';
+            if (data.lpinfo_error) {
+                output += 'lpinfo错误: ' + data.lpinfo_error + '\n';
+            }
+            if (data.lpinfo_stderr) {
+                output += 'lpinfo stderr:\n' + data.lpinfo_stderr + '\n';
+            }
+            output += '\n';
+            output += 'lpinfo 原始输出 (' + (data.lpinfo_lines ? data.lpinfo_lines.length : 0) + ' 行):\n';
+            if (data.lpinfo_lines && data.lpinfo_lines.length > 0) {
+                data.lpinfo_lines.forEach(function(line, i) {
+                    var mark = '';
+                    if (line.toLowerCase().indexOf('usb') !== -1) mark = ' ← USB';
+                    output += '  [' + i + '] ' + line + mark + '\n';
+                });
+            } else {
+                output += '  (无输出)\n';
+                if (!data.cups_running) {
+                    output += '\n  ⚠ CUPS未运行！\n';
+                }
+            }
+            output += '\n';
+
+            if (data.lpstat_v_stdout) {
+                output += '--- lpstat -v (已添加的打印机URI) ---\n';
+                output += data.lpstat_v_stdout + '\n\n';
+            } else if (data.lpstat_stdout) {
+                output += '--- lpstat -v (已添加的打印机URI) ---\n';
+                output += data.lpstat_stdout + '\n\n';
+            }
+
+            output += '--- 已添加的打印机 (' + (data.printers ? data.printers.length : 0) + ' 台) ---\n';
+            if (data.printers && data.printers.length > 0) {
+                data.printers.forEach(function(p) {
+                    output += '  - ' + p.name + '\n';
+                    output += '    URI: ' + p.device_uri + '\n';
+                    output += '    状态: ' + p.state + '\n';
+                });
+            } else {
+                output += '  (暂无打印机)\n';
+            }
+
+            if (data.usb_dev_nodes && data.usb_dev_nodes.length > 0) {
+                output += '\n--- USB设备节点列表 ---\n';
+                data.usb_dev_nodes.forEach(function(dev) {
+                    output += '  ' + dev + '\n';
+                });
+            }
+
+            if (data.cups_error_log) {
+                output += '\n' + data.cups_error_log;
+            }
+
+            content.textContent = output;
+        })
+        .catch(function(err) {
+            content.textContent = '获取诊断信息失败: ' + err.message;
+        });
+}
+
+function refreshSupplies(printerName, btn) {
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ 检测中...';
+    }
+    fetch('/api/printers/' + encodeURIComponent(printerName) + '/supplies?force=1')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '🔄 检测耗材';
+            }
+            location.reload();
+        })
+        .catch(function(err) {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '🔄 检测耗材';
+            }
+            alert('耗材检测失败: ' + err.message);
+        });
+}
+
+function deletePrinter(printerName, btn) {
+    /* Use the normal POST route as the primary path. It survives session
+       redirects and printer names that contain spaces or non-ASCII text. */
+    if (!window.confirm('确定要删除该打印机吗？此操作不可撤销。')) return;
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/printers/' + encodeURIComponent(printerName) + '/delete';
+    document.body.appendChild(form);
+    form.submit();
+    return;
+    if (!confirm('确定要删除打印机 "' + printerName + '" 吗？此操作不可撤销。')) {
+        return;
+    }
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ 删除中...';
+    }
+    fetch('/api/printers/' + encodeURIComponent(printerName) + '/delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(function(r) { return r.json().then(function(d) { return {ok: r.ok, data: d}; }); })
+    .then(function(res) {
+        if (res.ok && res.data && res.data.success) {
+            location.reload();
+        } else {
+            var msg = (res.data && res.data.message) ? res.data.message : '删除失败';
+            alert('删除失败: ' + msg);
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '删除';
+            }
+        }
+    })
+    .catch(function(err) {
+        alert('删除请求失败: ' + err.message);
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = '删除';
+        }
+    });
+}
+
+function uploadDriver(file) {
+    if (!file) return;
+    var statusEl = document.getElementById('driverUploadStatus');
+    var logEl = document.getElementById('driverInstallLog');
+    var zone = document.getElementById('driverDropZone');
+    var allowed = ['.ppd', '.ppd.gz', '.deb', '.rpm', '.tar', '.tar.gz', '.tgz', '.tar.bz2', '.tbz2', '.tar.xz', '.txz', '.zip', '.sh'];
+    var lowerName = (file.name || '').toLowerCase();
+    if (!allowed.some(function(ext) { return lowerName.endsWith(ext); })) {
+        statusEl.innerHTML = '<span style="color:#dc2626;">不支持的驱动格式，请上传 PPD、DEB、RPM、压缩包或 SH 文件</span>';
+        return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+        statusEl.innerHTML = '<span style="color:#dc2626;">驱动文件不能超过 50MB</span>';
+        return;
+    }
+    statusEl.innerHTML = '<span style="color:var(--primary);">⏳ 正在上传并安装 ' + escapeHtml(file.name) + ' (' + Math.round(file.size/1024) + ' KB)...</span>';
+    logEl.style.display = 'none';
+    logEl.textContent = '';
+    zone.style.borderColor = 'var(--primary)';
+
+    var fd = new FormData();
+    fd.append('driver_file', file);
+    fetch('/api/drivers/upload', {
+        method: 'POST',
+        body: fd
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) {
+            statusEl.innerHTML = '<span style="color:#16a34a;">✓ ' + escapeHtml(data.message || '驱动安装成功') + '</span>';
+            zone.style.borderColor = '#16a34a';
+        } else {
+            statusEl.innerHTML = '<span style="color:#dc2626;">✗ ' + escapeHtml(data.message || '安装失败') + '</span>';
+            zone.style.borderColor = '#dc2626';
+        }
+        if (data.log && data.log.length > 0) {
+            logEl.style.display = 'block';
+            logEl.textContent = data.log.join('\n');
+        }
+    })
+    .catch(function(err) {
+        statusEl.innerHTML = '<span style="color:#dc2626;">✗ 上传失败: ' + escapeHtml(err.message) + '</span>';
+        zone.style.borderColor = '#dc2626';
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var zone = document.getElementById('driverDropZone');
+    if (zone) {
+        zone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            zone.style.borderColor = 'var(--primary)';
+            zone.style.background = 'rgba(59,130,246,0.05)';
+        });
+        zone.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            zone.style.borderColor = '';
+            zone.style.background = '';
+        });
+        zone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            zone.style.borderColor = '';
+            zone.style.background = '';
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                document.getElementById('driverFileInput').files = e.dataTransfer.files;
+                uploadDriver(e.dataTransfer.files[0]);
+            }
+        });
+    }
+});
+/* Keep deletion synchronous through the redirect route. This is more reliable
+   than parsing a JSON response when the login session has expired. */
+function deletePrinter(printerName, btn) {
+    if (!window.confirm('Delete this printer?')) return;
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/printers/' + encodeURIComponent(printerName) + '/delete';
+    document.body.appendChild(form);
+    form.submit();
+}
+</script>
+<style>
+.quickadd-btn-area { display:flex; align-items:center; gap:8px; }
+.quickadd-result { margin-top:8px; }
+.quickadd-result.alert-success { animation: fadeIn 0.3s; }
+.quickadd-result.alert-error { animation: fadeIn 0.3s; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+.device-item { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.device-info { flex:1; min-width:0; }
+@media (max-width: 600px) {
+    .device-item { flex-direction:column; }
+    .quickadd-btn-area { width:100%; }
+    .quickadd-btn-area .btn { width:100%; }
+}
+</style>
+{% endblock %}

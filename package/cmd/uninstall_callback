@@ -1,0 +1,61 @@
+#!/bin/bash
+
+### This script is called after the user uninstalls the application.
+
+APP_NAME="easyprinter"
+CONTAINER_NAME="easyprinter-fnos"
+APP_BASE="/var/apps/${APP_NAME}"
+SHARES_BASE="${APP_BASE}/shares/${APP_NAME}"
+OFFICIAL_IMAGE_REPO="crpi-w8490stl5bb8lx5u.cn-beijing.personal.cr.aliyuncs.com/easyprinter/easyprinter"
+
+echo "=== EasyPrinter uninstall callback ==="
+
+# Best-effort fallback: stop the host updater if uninstall_init could not do it.
+# Best-effort fallback may run after the installed package has already been
+# removed. Never use a transient appcenter-downloads sibling as stop authority:
+# it cannot strictly match the stable daemon SCRIPT_PATH and must not bypass
+# current-owner identity checks. If the stable main is gone, leave stop to the
+# pre-uninstall hook and continue cleanup without signaling an unknown PID.
+MAIN_SCRIPT="/var/apps/${APP_NAME}/cmd/main"
+if [ -f "$MAIN_SCRIPT" ]; then
+    /bin/bash "$MAIN_SCRIPT" stop >/dev/null 2>&1 || true
+fi
+
+IMAGE_REF=""
+if docker inspect "${CONTAINER_NAME}" >/dev/null 2>&1; then
+    IMAGE_REF=$(docker inspect "${CONTAINER_NAME}" --format '{{.Config.Image}}' 2>/dev/null | tr -d '\r')
+fi
+
+echo "Stopping and removing EasyPrinter Docker container..."
+docker stop "${CONTAINER_NAME}" 2>/dev/null || true
+sleep 2
+docker rm -f "${CONTAINER_NAME}" 2>/dev/null || true
+
+# Remove only the exact official image reference used by this container.
+# Do not force-delete images and do not prune host-wide Docker resources.
+case "$IMAGE_REF" in
+    ${OFFICIAL_IMAGE_REPO}:*|${OFFICIAL_IMAGE_REPO}@sha256:*)
+        echo "Removing EasyPrinter image reference: ${IMAGE_REF}"
+        docker image rm "$IMAGE_REF" >/dev/null 2>&1 || true
+        ;;
+    "")
+        echo "No EasyPrinter image reference found; skipping image cleanup"
+        ;;
+    *)
+        echo "Skipping image cleanup for non-official reference: ${IMAGE_REF}"
+        ;;
+esac
+
+# /data, CUPS configuration and uploaded fonts are user-owned persistent state.
+# Preserve them across uninstall so reinstall can recover device identity,
+# settings and printer configuration. Do not touch host /var/run/cups files.
+if [ -d "${SHARES_BASE}" ]; then
+    echo "Preserving application data under ${SHARES_BASE}"
+fi
+
+echo "=== EasyPrinter uninstall complete; persistent data preserved ==="
+# Remove only this application's managed embedded-window gateway.
+systemctl disable --now easyprinter-embedded-gateway.service >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/easyprinter-embedded-gateway.service
+systemctl daemon-reload >/dev/null 2>&1 || true
+exit 0

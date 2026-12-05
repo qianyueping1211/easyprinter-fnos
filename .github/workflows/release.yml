@@ -1,0 +1,96 @@
+name: Build signed fnOS package
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate release version and packaging tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$GITHUB_REF_NAME"
+          version="$(printf '%s' "$version" | cut -c2-)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+          test "$version" = "$(sed -nE 's/^version[[:space:]]*=[[:space:]]*(.*)$/\1/p' package/manifest)"
+          sha256sum -c tools/fnpack.sha256
+          test -x tools/fnpack
+          for script in package/cmd/*; do
+            test -x "$script"
+            bash -n "$script"
+          done
+
+      - name: Validate developer certificate and sign package
+        shell: bash
+        env:
+          FNPACK_SIGNING_KEY: ${{ secrets.FNPACK_SIGNING_KEY }}
+          FNPACK_SIGNING_CERT: ${{ secrets.FNPACK_SIGNING_CERT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -f -- "$work/developer.key" "$work/developer.crt"; rmdir -- "$work"' EXIT
+          test -n "$FNPACK_SIGNING_KEY" && test -n "$FNPACK_SIGNING_CERT" || {
+            echo "::error::签名 Secrets 未配置"; exit 1;
+          }
+          printf '%s\n' "$FNPACK_SIGNING_KEY" | tr -d '\r' > "$work/developer.key"
+          printf '%s\n' "$FNPACK_SIGNING_CERT" | tr -d '\r' > "$work/developer.crt"
+          test "$(grep -c -- '^-----BEGIN ' "$work/developer.key")" = 1
+          test "$(grep -c -- '^-----BEGIN ' "$work/developer.crt")" = 1
+          grep -Fxq -- '-----BEGIN PRIVATE KEY-----' "$work/developer.key"
+          grep -Fxq -- '-----BEGIN CERTIFICATE-----' "$work/developer.crt"
+          openssl pkey -in "$work/developer.key" -noout
+          openssl x509 -in "$work/developer.crt" -noout -checkend 0
+          issuer="$(openssl x509 -in "$work/developer.crt" -noout -issuer)"
+          [[ "$issuer" == *"fnOS App Center CA"* ]]
+          test "$(openssl pkey -in "$work/developer.key" -pubout)" = "$(openssl x509 -in "$work/developer.crt" -noout -pubkey)"
+          echo "签名配置校验通过"
+          mkdir dist
+          cd dist
+          ../tools/fnpack build -d ../package --key "$work/developer.key" --cert "$work/developer.crt"
+          version="$(printf '%s' "$GITHUB_REF_NAME" | cut -c2-)"
+          mv easyprinter.fpk "Print-fnOS-$version.fpk"
+
+      - name: Verify signed package and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(printf '%s' "$GITHUB_REF_NAME" | cut -c2-)"
+          cd dist
+          f="Print-fnOS-$version.fpk"
+          python3 - "$f" "$version" <<'PY'
+          import hashlib
+          import re
+          import sys
+          import tarfile
+
+          with tarfile.open(sys.argv[1]) as package:
+              for path in ('META-INF/checksums.json', 'META-INF/developer.crt', 'META-INF/signature.json'):
+                  assert package.getmember(path).size > 0, path
+              scripts = [item for item in package if item.name.startswith('cmd/') and item.isfile()]
+              assert scripts and all(item.mode & 0o111 for item in scripts)
+              assert any(item.name == 'cmd/main' for item in scripts)
+              manifest = package.extractfile('manifest').read().decode()
+              assert re.search(r'^appname\s*=\s*easyprinter\s*$', manifest, re.M)
+              entry = re.search(r'^version\s*=\s*(\S+)', manifest, re.M)
+              assert entry and entry[1] == sys.argv[2]
+              payload = package.extractfile('app.tgz').read()
+              assert re.search(r'^checksum\s*=\s*' + hashlib.md5(payload).hexdigest() + r'\s*$', manifest, re.M)
+          PY
+          sha256sum "$f" > "$f.sha256"
+
+      - name: Publish signed package to the private repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" dist/*.fpk dist/*.fpk.sha256 \
+            --verify-tag --title "$GITHUB_REF_NAME" --generate-notes

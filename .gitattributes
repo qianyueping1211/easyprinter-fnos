@@ -1,0 +1,5 @@
+* text=auto
+package/cmd/* text eol=lf
+package/app/easyprinter_gateway.py text eol=lf
+.github/workflows/*.yml text eol=lf
+tools/fnpack binary

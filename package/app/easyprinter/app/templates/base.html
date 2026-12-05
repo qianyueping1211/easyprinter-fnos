@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{% block title %}EasyPrinter 易打印{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ APP_VERSION }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}?v={{ APP_VERSION }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fnos_feedback.css') }}?v={{ APP_VERSION }}">
+    <style>
+        .vc-pairing-card{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+        .vc-pairing-code{font-family:Consolas,"Courier New",monospace;font-size:34px;font-weight:750;letter-spacing:8px;line-height:1;color:var(--text-primary,#111827);white-space:nowrap}
+        .vc-pairing-meta{font-size:12px;color:var(--text-secondary,#667085);margin-top:8px;line-height:1.6}
+        .vc-join-overlay{position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.48);display:none;align-items:center;justify-content:center;padding:20px}
+        .vc-join-overlay.show{display:flex}
+        .vc-join-dialog{width:min(520px,100%);background:var(--card-bg,#fff);color:var(--text-primary,#111827);border:1px solid var(--border-color,#e5e7eb);border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.25);padding:22px}
+        .vc-join-title{font-size:19px;font-weight:700;margin:0 0 7px}.vc-join-subtitle{font-size:13px;color:var(--text-secondary,#667085);line-height:1.7;margin-bottom:16px}
+        .vc-join-detail{display:grid;grid-template-columns:92px 1fr;gap:9px 12px;background:var(--bg-tertiary,#f8fafc);border-radius:10px;padding:14px;font-size:13px;line-height:1.6}
+        .vc-join-detail .label{color:var(--text-secondary,#667085)}.vc-join-detail .value{overflow-wrap:anywhere}
+        .vc-join-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.vc-join-error{display:none;margin-top:12px;color:#b42318;font-size:12px;line-height:1.6}
+        @media(max-width:640px){.vc-pairing-code{font-size:29px;letter-spacing:5px}.vc-join-detail{grid-template-columns:76px 1fr}.vc-join-actions{flex-direction:column-reverse}.vc-join-actions .btn{width:100%}}
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    {% block body %}
+    <div class="layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">🖨️</div>
+                <div>
+                    <div class="logo-text">EasyPrinter</div>
+                    <div class="logo-sub">易打印 fnOS</div>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-group-title">打印服务</div>
+                <a href="{{ url_for('dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}"><span class="nav-icon">▦</span><span>控制台</span></a>
+                <a href="{{ url_for('upload_page') }}" target="_blank" class="nav-item"><span class="nav-icon">⇧</span><span>本地打印</span></a>
+                <a href="{{ url_for('printers_page') }}" class="nav-item {% if active_page == 'printers' %}active{% endif %}"><span class="nav-icon">▣</span><span>打印机</span></a>
+                <a href="{{ url_for('queue_page') }}" class="nav-item {% if active_page == 'queue' %}active{% endif %}"><span class="nav-icon">☷</span><span>打印任务</span></a>
+                <a href="{{ url_for('cloud_print_page') }}" class="nav-item {% if active_page == 'cloud_print' %}active{% endif %}"><span class="nav-icon">☁</span><span>云打印与小程序</span></a>
+
+                <div class="nav-group-title">终端与连接</div>
+                <a href="{{ url_for('virtual_clients_page') }}" class="nav-item {% if active_page == 'virtual_clients' %}active{% endif %}"><span class="nav-icon">⌘</span><span>虚拟终端</span></a>
+                <a href="{{ url_for('connection_guide_page') }}" class="nav-item {% if active_page == 'connection_guide' %}active{% endif %}"><span class="nav-icon">?</span><span>连接与安装指南</span></a>
+
+                <div class="nav-group-title">设备维护</div>
+                <a href="{{ url_for('supplies_page') }}" class="nav-item {% if active_page == 'supplies' %}active{% endif %}"><span class="nav-icon">◇</span><span>智能耗材</span></a>
+                <a href="{{ url_for('drivers_page') }}" class="nav-item {% if active_page == 'drivers' %}active{% endif %}"><span class="nav-icon">⬡</span><span>驱动管理</span></a>
+                <a href="{{ url_for('fonts_page') }}" class="nav-item {% if active_page == 'fonts' %}active{% endif %}"><span class="nav-icon">Aa</span><span>字体管理</span></a>
+
+                <div class="nav-group-title">系统</div>
+                <a href="{{ url_for('settings_page') }}" class="nav-item {% if active_page == 'settings' %}active{% endif %}"><span class="nav-icon">⚙</span><span>设置</span></a>
+                <a href="{{ url_for('logs_page') }}" class="nav-item {% if active_page == 'logs' %}active{% endif %}"><span class="nav-icon">≡</span><span>运行日志</span></a>
+                <a href="#" class="nav-item" id="fnosFeedbackNav"><span class="nav-icon">!</span><span>问题反馈</span></a>
+                <a href="{{ url_for('about_page') }}" class="nav-item {% if active_page == 'about' %}active{% endif %}"><span class="nav-icon">i</span><span>关于 EasyPrinter</span></a>
+            </nav>
+            <div class="sidebar-footer"><div class="sidebar-version">EasyPrinter fnOS · v{{ APP_VERSION }}</div></div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="menu-toggle" type="button" aria-label="打开菜单" aria-controls="sidebar" aria-expanded="false" onclick="var s=document.getElementById('sidebar');var open=s.classList.toggle('open');this.setAttribute('aria-expanded',open?'true':'false')">☰</button>
+                    <span class="topbar-title">{% block page_title %}控制台{% endblock %}</span>
+                </div>
+                <div class="topbar-right">
+                    <span class="status-badge online">服务运行中</span>
+                    {% if is_authenticated %}
+                    <span style="font-size:13px; color:var(--text-secondary);">{{ session.get('username', 'admin') }}</span>
+                    <a href="{{ url_for('logout') }}" class="btn btn-default btn-sm">退出</a>
+                    {% endif %}
+                </div>
+            </header>
+
+            <div class="content-area">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-messages">
+                            {% for category, message in messages %}
+                                <div class="flash {{ category }}">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                {% if active_page == 'printers' %}
+                <div class="card vc-pairing-card" id="virtualPairingCard">
+                    <div>
+                        <div class="card-title" style="margin-bottom:8px;">🔐 虚拟打印客户端安全码</div>
+                        <div style="font-size:13px;color:var(--text-secondary,#667085);line-height:1.7;">这里仅快速展示当前 6 位安全码。生成新安全码、终端授权、局域网发现诊断和打印机分配统一在“虚拟终端”页面管理。</div>
+                    </div>
+                    <div style="min-width:250px;text-align:center;">
+                        <div class="vc-pairing-code" id="virtualPairingCode">{{ virtual_pairing_code|default('------') }}</div>
+                        <div class="vc-pairing-meta">剩余有效时间：<span id="virtualPairingCountdown" data-seconds="{{ virtual_pairing_expires_seconds|default(0) }}">--:--</span> · 使用一次立即失效</div>
+                        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+                            <a href="{{ url_for('virtual_clients_page') }}" class="btn btn-primary btn-sm">管理虚拟终端</a>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% block content %}{% endblock %}
+
+                <div class="copyright-footer">
+                    © {{ current_year }} <a href="{{ official_website_url|default('https://www.ccwl.net.cn') }}" target="_blank" rel="noopener">赤橙网络</a> · EasyPrinter 易打印
+                </div>
+            </div>
+        </main>
+    </div>
+
+    {% if is_authenticated %}
+    <div class="vc-join-overlay" id="virtualJoinOverlay" aria-hidden="true">
+        <div class="vc-join-dialog" role="dialog" aria-modal="true" aria-labelledby="virtualJoinTitle">
+            <div class="vc-join-title" id="virtualJoinTitle">虚拟打印客户端申请加入</div>
+            <div class="vc-join-subtitle">局域网中有一台 Windows 虚拟打印客户端请求连接本机。请核对设备和用户信息后决定是否授权。</div>
+            <div class="vc-join-detail">
+                <div class="label">客户端</div><div class="value" id="vcJoinClient">-</div>
+                <div class="label">电脑</div><div class="value" id="vcJoinMachine">-</div>
+                <div class="label">Windows 用户</div><div class="value" id="vcJoinUser">-</div>
+                <div class="label">申请打印机</div><div class="value" id="vcJoinPrinter">-</div>
+                <div class="label">来源 IP</div><div class="value" id="vcJoinIp">-</div>
+                <div class="label">申请有效期</div><div class="value" id="vcJoinExpires">-</div>
+            </div>
+            <div class="vc-join-error" id="vcJoinError"></div>
+            <div class="vc-join-actions">
+                <button type="button" class="btn btn-default" id="vcJoinReject">拒绝</button>
+                <button type="button" class="btn btn-primary" id="vcJoinApprove">接受并授权</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% endblock %}
+
+    <script>
+        (function () {
+            function closeSidebar() {
+                var sidebar = document.getElementById('sidebar');
+                var toggle = document.querySelector('.menu-toggle');
+                if (sidebar) sidebar.classList.remove('open');
+                if (toggle) toggle.setAttribute('aria-expanded', 'false');
+            }
+            document.addEventListener('click', function(e) {
+                var sidebar = document.getElementById('sidebar');
+                var toggle = document.querySelector('.menu-toggle');
+                if (sidebar && toggle && window.innerWidth <= 768 && sidebar.classList.contains('open') && !sidebar.contains(e.target) && !toggle.contains(e.target)) {
+                    closeSidebar();
+                }
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') closeSidebar();
+            });
+            window.addEventListener('resize', function () {
+                if (window.innerWidth > 768) closeSidebar();
+            });
+        })();
+    </script>
+
+    {% if is_authenticated %}
+    <script>
+        (function () {
+            var pendingUrl = {{ url_for('virtual_client_admin_pending_joins')|tojson }};
+            var pairingUrl = {{ url_for('virtual_client_admin_pairing_code')|tojson }};
+            var overlay = document.getElementById('virtualJoinOverlay');
+            var approveBtn = document.getElementById('vcJoinApprove');
+            var rejectBtn = document.getElementById('vcJoinReject');
+            var errorBox = document.getElementById('vcJoinError');
+            var currentJoin = null;
+            var decisionBusy = false;
+            var pairingExpiresAt = 0;
+
+            function text(id, value) {
+                var el = document.getElementById(id);
+                if (el) el.textContent = value || '-';
+            }
+
+            function formatRemaining(seconds) {
+                seconds = Math.max(0, Number(seconds || 0));
+                var minutes = Math.floor(seconds / 60);
+                var rest = Math.floor(seconds % 60);
+                return String(minutes).padStart(2, '0') + ':' + String(rest).padStart(2, '0');
+            }
+
+            function showJoin(join) {
+                currentJoin = join;
+                if (!overlay) return;
+                text('vcJoinClient', join.client_name || join.client_id || '-');
+                text('vcJoinMachine', (join.machine_name || '-') + (join.os_name ? ' · ' + join.os_name : ''));
+                var user = join.user_name || '-';
+                if (join.user_domain && join.user_name) user = join.user_domain + '\\' + join.user_name;
+                text('vcJoinUser', user);
+                text('vcJoinPrinter', join.printer_name || '-');
+                text('vcJoinIp', join.remote_ip || '-');
+                text('vcJoinExpires', formatRemaining(join.expires_seconds));
+                if (errorBox) { errorBox.textContent = ''; errorBox.style.display = 'none'; }
+                overlay.classList.add('show');
+                overlay.setAttribute('aria-hidden', 'false');
+            }
+
+            function hideJoin() {
+                currentJoin = null;
+                if (!overlay) return;
+                overlay.classList.remove('show');
+                overlay.setAttribute('aria-hidden', 'true');
+            }
+
+            async function readPendingJoins() {
+                try {
+                    var response = await fetch(pendingUrl, {
+                        method: 'GET', credentials: 'same-origin', cache: 'no-store',
+                        headers: {'Accept': 'application/json'}
+                    });
+                    if (response.status === 401) return;
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    var data = await response.json();
+                    if (!data.success) throw new Error(data.message || '读取失败');
+                    var joins = Array.isArray(data.joins) ? data.joins : [];
+                    if (!joins.length) {
+                        hideJoin();
+                        return;
+                    }
+                    var next = joins[0];
+                    if (!currentJoin || currentJoin.request_id !== next.request_id) showJoin(next);
+                    else {
+                        currentJoin = next;
+                        text('vcJoinExpires', formatRemaining(next.expires_seconds));
+                    }
+                } catch (err) {
+                    // A temporary admin-page polling failure must never affect printing.
+                    console.warn('Virtual Client pending join poll failed:', err);
+                }
+            }
+
+            async function decideJoin(decision) {
+                if (decisionBusy || !currentJoin) return;
+                decisionBusy = true;
+                if (approveBtn) approveBtn.disabled = true;
+                if (rejectBtn) rejectBtn.disabled = true;
+                if (errorBox) { errorBox.textContent = ''; errorBox.style.display = 'none'; }
+                var requestId = currentJoin.request_id;
+                var actionUrl = decision === 'approve' ? currentJoin.approve_url : currentJoin.reject_url;
+                try {
+                    var options = {
+                        method: 'POST', credentials: 'same-origin', redirect: 'follow',
+                        headers: {'X-Requested-With': 'XMLHttpRequest'}
+                    };
+                    if (decision === 'reject') {
+                        options.headers['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8';
+                        options.body = new URLSearchParams({reason: '管理员拒绝了本次加入申请'}).toString();
+                    }
+                    var response = await fetch(actionUrl, options);
+                    if (response.redirected && /\/login(?:\?|$)/.test(new URL(response.url).pathname + new URL(response.url).search)) {
+                        window.location.href = response.url;
+                        return;
+                    }
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    await readPendingJoins();
+                    if (currentJoin && currentJoin.request_id === requestId) {
+                        throw new Error('申请仍处于待批准状态，请刷新页面后重试');
+                    }
+                } catch (err) {
+                    if (errorBox) {
+                        errorBox.textContent = '处理失败：' + (err && err.message ? err.message : String(err));
+                        errorBox.style.display = 'block';
+                    }
+                } finally {
+                    decisionBusy = false;
+                    if (approveBtn) approveBtn.disabled = false;
+                    if (rejectBtn) rejectBtn.disabled = false;
+                }
+            }
+
+            async function loadPairingCode(rotate) {
+                var codeEl = document.getElementById('virtualPairingCode');
+                if (!codeEl) return;
+                var button = document.getElementById('virtualPairingRefresh');
+                if (button) button.disabled = true;
+                try {
+                    var response = await fetch(pairingUrl, {
+                        method: rotate ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+                        headers: {'Accept': 'application/json'}
+                    });
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    var data = await response.json();
+                    if (!data.success || !data.code) throw new Error(data.message || '安全码不可用');
+                    codeEl.textContent = data.code;
+                    pairingExpiresAt = Date.now() + Number(data.expires_seconds || 0) * 1000;
+                } catch (err) {
+                    console.warn('Virtual Client pairing code refresh failed:', err);
+                } finally {
+                    if (button) button.disabled = false;
+                }
+            }
+
+            window.refreshVirtualPairingCode = function (rotate) {
+                return loadPairingCode(rotate !== false);
+            };
+
+            if (approveBtn) approveBtn.addEventListener('click', function () { decideJoin('approve'); });
+            if (rejectBtn) rejectBtn.addEventListener('click', function () { decideJoin('reject'); });
+
+            var countdown = document.getElementById('virtualPairingCountdown');
+            if (countdown) {
+                pairingExpiresAt = Date.now() + Number(countdown.getAttribute('data-seconds') || 0) * 1000;
+                setInterval(function () {
+                    var seconds = Math.max(0, Math.floor((pairingExpiresAt - Date.now()) / 1000));
+                    countdown.textContent = formatRemaining(seconds);
+                    if (seconds <= 0) loadPairingCode(false);
+                }, 1000);
+                setInterval(function () { loadPairingCode(false); }, 5000);
+                loadPairingCode(false);
+            }
+
+            readPendingJoins();
+            setInterval(function () {
+                if (!document.hidden) readPendingJoins();
+            }, 2000);
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) readPendingJoins();
+            });
+        })();
+    </script>
+    {% endif %}
+    <script src="{{ url_for('static', filename='js/fnos_feedback.js') }}?v={{ APP_VERSION }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

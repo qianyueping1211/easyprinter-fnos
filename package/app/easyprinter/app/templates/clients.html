@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}客户端下载 - EasyPrinter 易打印{% endblock %}
+{% block page_title %}客户端下载{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">💻 客户端下载</div>
+    </div>
+    <p style="color: var(--text-secondary); margin-bottom: 16px;">
+        推荐安装完整 Windows 客户端。Windows 版可登录同一云账号并使用更完整的云打印、小程序打印与高级文档处理能力；飞牛 NAS 端更适合作为 7×24 小时在线的基础打印节点。
+    </p>
+    <div class="download-section">
+        <div class="download-card">
+            <div class="dl-icon">🪟</div>
+            <div class="dl-title">EasyPrinter Windows 完整客户端</div>
+            <div class="dl-desc">适用于 Windows，使用与飞牛 NAS 相同的云账号/会员体系，并提供更完整的高级打印能力</div>
+            <div id="clientDownloadBtn">
+                <a class="btn btn-primary" href="{{ windows_installer_url }}">🌐 前往官网下载 Windows 客户端</a>
+            </div>
+            <div id="clientStatus" style="margin-top:12px; font-size:13px; color:var(--text-secondary);">EasyPrinter 官网：https://www.ccwl.net.cn/</div>
+        </div>
+        <div class="download-card">
+            <div class="dl-icon">🌐</div>
+            <div class="dl-title">IPP 网络打印（免安装）</div>
+            <div class="dl-desc">Windows/Mac/Linux可直接添加网络打印机，无需安装客户端</div>
+            <button class="btn btn-default" onclick="document.getElementById('ippDetail').style.display='block'">查看教程</button>
+        </div>
+        <div class="download-card">
+            <div class="dl-icon">🍎</div>
+            <div class="dl-title">AirPrint (iPhone/Mac)</div>
+            <div class="dl-desc">iPhone/iPad/Mac 无需安装任何软件，开启AirPrint后自动发现</div>
+            {% if app_config.airprint_enabled %}
+            <span class="pill pill-success">✓ 已启用</span>
+            {% else %}
+            <span class="pill pill-default">未启用（请在设置中开启）</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card" id="ippDetail" style="display:none;">
+    <div class="card-header">
+        <div class="card-title">📖 IPP 网络打印机添加教程</div>
+        <button class="btn btn-default btn-sm" onclick="document.getElementById('ippDetail').style.display='none'">关闭</button>
+    </div>
+    <h4 style="margin-bottom:12px; color: var(--primary);">Windows 添加方法</h4>
+    <ol style="margin-left: 20px; line-height: 2; color: var(--text-secondary);">
+        <li>打开 <strong>设置 → 蓝牙和设备 → 打印机和扫描仪</strong></li>
+        <li>点击 <strong>添加设备</strong>，等待搜索后点击 <strong>我需要的打印机不在列表中</strong></li>
+        <li>选择 <strong>使用TCP/IP地址或主机名添加打印机</strong>，点击下一步</li>
+        <li>设备类型选择 <strong>TCP/IP设备</strong>，主机名或IP地址输入：<code>{{ ip }}</code></li>
+        <li>端口选择 <strong>IPP</strong>，路径输入：<code>/printers/打印机名称</code>（如 /printers/HP_LaserJet）</li>
+        <li>选择驱动（可选择"通用"或对应品牌驱动），完成添加</li>
+    </ol>
+    <h4 style="margin: 20px 0 12px; color: var(--primary);">Mac 添加方法</h4>
+    <ol style="margin-left: 20px; line-height: 2; color: var(--text-secondary);">
+        <li>打开 <strong>系统设置 → 打印机与扫描仪</strong></li>
+        <li>点击 <strong>+</strong> 添加打印机</li>
+        <li>选择 <strong>IP</strong> 标签页</li>
+        <li>协议选择 <strong>IPP</strong>，地址输入：<code>{{ ip }}</code></li>
+        <li>队列输入：<code>printers/打印机名称</code></li>
+        <li>选择驱动后点击添加</li>
+    </ol>
+    <h4 style="margin: 20px 0 12px; color: var(--primary);">已共享的打印机列表</h4>
+    {% if printers %}
+    <div style="background: #F5F7FA; border-radius: 8px; padding: 12px;">
+        {% for p in printers %}
+        <div style="padding: 8px 0; border-bottom: 1px solid var(--border);">
+            <strong>{{ p.display_name }}</strong><br>
+            <code style="font-size:12px; color: var(--text-secondary);">ipp://{{ ip }}:631/printers/{{ p.name }}</code>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p style="color: var(--text-secondary);">暂无已添加的打印机</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header"><div class="card-title">网络兼容性</div></div>
+    <p style="color:var(--text-secondary); line-height:1.8;">
+        AirPrint、Android 默认打印服务/Mopria 和 Windows IPP 都由本机 CUPS 队列接收任务，再交给对应打印机驱动处理。
+        手机或电脑需要与 NAS 位于同一局域网，并允许 mDNS/UDP 5353 和 IPP/TCP 631 通信。
+    </p>
+    <div style="margin-top:12px; padding:12px; background:var(--bg); border:1px solid var(--border); border-radius:4px; line-height:1.8;">
+        <strong>Windows 无法自动发现时：</strong>选择“手动添加”，使用共享打印机 URL：<code>http://{{ ip }}:631/printers/打印机名称</code>。<br>
+        <strong>Android：</strong>开启“默认打印服务”或“Mopria Print Service”，在同一 Wi-Fi 下刷新打印机列表；若路由器隔离 mDNS，请改用 NAS 与手机同一网段。
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">📋 服务器信息</div>
+    </div>
+    <table style="width:100%;">
+        <tr>
+            <td style="color:var(--text-secondary); padding: 8px 0; width:140px;">服务器地址</td>
+            <td><code>http://{{ ip }}:{{ port }}</code></td>
+        </tr>
+        <tr>
+            <td style="color:var(--text-secondary); padding: 8px 0;">上传打印页面</td>
+            <td><a href="{{ url_for('upload_page') }}" target="_blank">{{ url_for('upload_page') }}</a></td>
+        </tr>
+        <tr>
+            <td style="color:var(--text-secondary); padding: 8px 0;">已安装打印机</td>
+            <td>{{ printers|length }} 台</td>
+        </tr>
+        <tr>
+            <td style="color:var(--text-secondary); padding: 8px 0;">AirPrint</td>
+            <td>{% if app_config.airprint_enabled %}<span class="pill pill-success">已启用</span>{% else %}<span class="pill pill-default">未启用</span>{% endif %}</td>
+        </tr>
+    </table>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">💡 客户端使用说明</div>
+    </div>
+    <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.8;">
+        <p><strong>1. 安装客户端：</strong>下载并运行最新版 EasyPrinter Windows 客户端，使用同一云账号登录并绑定打印设备。</p>
+        <p><strong>2. 完整能力：</strong>Windows 客户端提供比飞牛端更完整的文档处理与小程序打印能力；飞牛端保持基础文件打印和常驻在线。</p>
+        <p><strong>3. 同一账号：</strong>Windows 与飞牛 NAS 设备可以同时绑定在现有会员体系下，云打印次数与设备权限由云服务器统一管理。</p>
+        <p style="margin-top:8px; color: var(--warning);">注意：客户端与服务器需在同一局域网内，或确保网络连通。</p>
+    </div>
+</div>
+{% endblock %}
