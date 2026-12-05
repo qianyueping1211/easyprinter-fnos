@@ -117,8 +117,8 @@
   <div class="src-card">
     <div class="src-head"><strong id="sourceDialogTitle">选择文件来源</strong><button type="button" class="src-close" data-src-close aria-label="关闭">×</button></div>
     <div class="src-list" id="sourceList">
-      <button type="button" class="src-option" data-src="local"><span class="src-option-icon" style="background:#2563eb">⇧</span><span><b>上传本地文件</b><small>从电脑或手机里选择文件，可一次选多个</small></span></button>
-      <button type="button" class="src-option" data-src="wechat"><span class="src-option-icon" style="background:#07c160">💬</span><span><b>微信聊天文件</b><small>用 EasyPrinter 微信小程序，直接从微信聊天里选文件打印</small></span></button>
+      <button type="button" class="src-option" data-src="local"><span class="src-option-icon" style="background:#2563eb">⇧</span><span><b>本地上传</b><small>从电脑或手机里选择文件，可一次选多个</small></span></button>
+      <button type="button" class="src-option" data-src="wechat"><span class="src-option-icon" style="background:#07c160">💬</span><span><b>微信上传</b><small>用 EasyPrinter 微信小程序，直接从微信聊天里选文件打印</small></span></button>
     </div>
     <div class="src-panel" id="wechatPanel" hidden>
       <img class="src-qr" src="{{ url_for('static', filename='easyprinter-miniapp-qr.svg') }}" alt="EasyPrinter 微信小程序码">
@@ -188,7 +188,7 @@ function escHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<'
 function clearFile(){selectedFiles=[];if(previewRequest){try{previewRequest.abort()}catch(_){}}fileInput.value='';selectedFileObject=null;selectedExt='';selected.hidden=true;submitBtn.disabled=true;submitBtn.textContent='生成预览后确认打印';previewToken='';previewPageTemplate='';previewPageCount=0;previewCurrentPage=1;document.getElementById('previewToken').value='';document.getElementById('previewCard').hidden=true;document.getElementById('previewPager').hidden=true;document.getElementById('progressWrap').hidden=true;document.getElementById('previewImage').removeAttribute('src');}
 document.getElementById('previewPrev').onclick=()=>loadPreviewPage(previewCurrentPage-1);document.getElementById('previewNext').onclick=()=>loadPreviewPage(previewCurrentPage+1);
 const sourceDialog=document.getElementById('sourceDialog'),sourceList=document.getElementById('sourceList'),wechatPanel=document.getElementById('wechatPanel');
-function showSourcePanel(panel){sourceList.hidden=panel!==null;wechatPanel.hidden=panel!==wechatPanel;document.getElementById('sourceDialogTitle').textContent=panel===wechatPanel?'微信聊天文件':'选择文件来源';}
+function showSourcePanel(panel){sourceList.hidden=panel!==null;wechatPanel.hidden=panel!==wechatPanel;document.getElementById('sourceDialogTitle').textContent=panel===wechatPanel?'微信上传':'选择文件来源';}
 function openSourceDialog(){showSourcePanel(null);sourceDialog.hidden=false;const first=sourceList.querySelector('.src-option');if(first)first.focus();}
 function closeSourceDialog(){sourceDialog.hidden=true;}
 if(/MicroMessenger/i.test(navigator.userAgent)){document.getElementById('wechatScanTip').textContent='在微信里长按上面的小程序码，选择“识别小程序码”。';}
