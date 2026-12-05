@@ -4,7 +4,8 @@ set -euo pipefail
 app_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 data_dir=/var/apps/easyprinter/shares/easyprinter/data
 settings="$data_dir/onlyoffice.env"
-project=easyprinter-onlyoffice
+project=easyprinter
+compose_file="$app_dir/docker-compose.yaml"
 
 case "$1" in
     start)
@@ -24,11 +25,15 @@ case "$1" in
         if [ "$(curl -fsS --max-time 2 "http://127.0.0.1:$port/healthcheck" 2>/dev/null || true)" = true ]; then
             exit 0
         fi
-        docker compose -p "$project" --env-file "$settings" -f "$app_dir/onlyoffice-compose.yaml" up -d onlyoffice
+        if ! grep -qE '^ONLYOFFICE_JWT_SECRET=[^[:space:]]+' "$settings"; then
+            echo "Missing ONLYOFFICE_JWT_SECRET in $settings" >&2
+            exit 1
+        fi
+        docker compose -p "$project" --env-file "$settings" -f "$compose_file" --profile managed-onlyoffice up -d --no-deps onlyoffice
         ;;
     stop)
         if [ -f "$settings" ]; then
-            docker compose -p "$project" --env-file "$settings" -f "$app_dir/onlyoffice-compose.yaml" stop -t 25 onlyoffice
+            docker compose -p "$project" --env-file "$settings" -f "$compose_file" --profile managed-onlyoffice stop -t 25 onlyoffice
         fi
         ;;
     *)

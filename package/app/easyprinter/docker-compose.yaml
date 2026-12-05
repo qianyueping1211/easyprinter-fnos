@@ -65,3 +65,23 @@ services:
       timeout: 10s
       retries: 3
       start_period: 20s
+
+  onlyoffice:
+    container_name: easyprinter-fnos-onlyoffice
+    image: onlyoffice/documentserver:10.0.0@sha256:bff1a9fd46f2b79ada776fd0447c3fccf66cbf44c1996ec9316efa8ac4ee3fd5
+    restart: unless-stopped
+    profiles: [managed-onlyoffice]
+    ports:
+      - "127.0.0.1:${ONLYOFFICE_PORT:-16380}:80"
+    environment:
+      JWT_ENABLED: "true"
+      GENERATE_FONTS: "true"
+      JWT_SECRET: "${ONLYOFFICE_JWT_SECRET:-}"
+    volumes:
+      - /var/apps/easyprinter/shares/easyprinter/fonts:/usr/share/fonts/truetype/easyprinter:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --max-time 3 http://127.0.0.1/healthcheck | grep -qx true"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 60s

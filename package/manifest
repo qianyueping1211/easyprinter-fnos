@@ -1,5 +1,5 @@
 appname               = easyprinter
-version               = 1.8.9
+version               = 1.8.8
 display_name          = 打印
 desc                  = 飞牛NAS打印服务，统一管理USB与网络打印机，支持AirPrint隔空打印、Windows虚拟客户端、手机扫码上传与本地文档打印；集成CUPS打印队列、开源驱动包、LibreOffice文档转换、耗材估算和设备诊断，支持Office、PDF、图片等文件打印
 platform              = x86
