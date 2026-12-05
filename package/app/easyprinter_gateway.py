@@ -24,6 +24,47 @@ STATE = Path('/var/apps/easyprinter/var')
 HOP = {'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization',
        'te', 'trailer', 'transfer-encoding', 'upgrade'}
 LEGACY_UNIT = Path('/etc/systemd/system/easyprinter-embedded-gateway.service')
+MINIAPP_TOKEN_PATH = '/api/miniapp/token'
+MINIAPP_TOKEN_SCRIPT = '/static/js/miniapp-token-admin.js'
+MINIAPP_PORT = 36310
+
+
+def _miniapp_api():
+    """Token helpers live in the 36310 service module next to this file."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        'easyprinter_miniapp_api', str(ROOT / 'easyprinter_miniapp_api.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+MINIAPP_TOKEN_JS = r'''(function(){
+var base='/app/easyprinter';
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function req(method){return fetch(base+'/api/miniapp/token',{method:method,credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){return r.json().then(function(d){if(!r.ok||!d.success)throw new Error(d.message||('HTTP '+r.status));return d;});});}
+function install(){
+  if(document.getElementById('epMiniappToken'))return;
+  var form=document.querySelector('form[action$="/settings"]');if(!form)return;
+  var card=document.createElement('div');card.className='card';card.id='epMiniappToken';
+  card.innerHTML='<div class="card-header"><div class="card-title">🔑 小程序打印令牌</div></div>'+
+   '<div style="font-size:12px;color:var(--text-secondary);line-height:1.7;margin-bottom:10px">微信小程序通过 <b>http://&lt;NAS内网IP&gt;:36310</b> 调用打印接口，每个请求都要在请求头带上 <code>Authorization: Bearer 令牌</code>。重新生成后旧令牌立即失效，需要在小程序里更新。</div>'+
+   '<div class="form-group"><label class="form-label">接口地址</label><input class="form-input" id="epMiniappUrl" readonly></div>'+
+   '<div class="form-group"><label class="form-label">访问令牌</label><input class="form-input" id="epMiniappTokenValue" readonly value="加载中…" style="font-family:monospace"></div>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-default" id="epMiniappCopy">复制令牌</button><button type="button" class="btn btn-default" id="epMiniappShow">显示</button><button type="button" class="btn btn-danger" id="epMiniappRotate">重新生成</button></div>'+
+   '<div id="epMiniappMsg" style="font-size:12px;margin-top:8px"></div>';
+  form.parentNode.insertBefore(card,form.nextSibling);
+  var input=document.getElementById('epMiniappTokenValue'),msg=document.getElementById('epMiniappMsg'),token='',shown=false;
+  function render(){input.value=token?(shown?token:token.slice(0,4)+'••••••••••••'+token.slice(-4)):'（未生成）';document.getElementById('epMiniappShow').textContent=shown?'隐藏':'显示';}
+  function fail(e){msg.style.color='var(--danger,#dc2626)';msg.textContent='失败：'+esc(e.message);}
+  function load(d){token=d.token||'';document.getElementById('epMiniappUrl').value='http://'+(d.lan_ip||location.hostname)+':'+d.port;render();}
+  req('GET').then(load).catch(fail);
+  document.getElementById('epMiniappShow').onclick=function(){shown=!shown;render();};
+  document.getElementById('epMiniappCopy').onclick=function(){if(!token)return;var done=function(){msg.style.color='var(--success,#16a34a)';msg.textContent='已复制';};if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(token).then(done,function(){shown=true;render();input.select();document.execCommand('copy');done();});}else{shown=true;render();input.select();document.execCommand('copy');done();}};
+  document.getElementById('epMiniappRotate').onclick=function(){if(!window.confirm('重新生成后，旧令牌立即失效，小程序需要更新令牌。确定继续？'))return;req('POST').then(function(d){load(d);shown=true;render();msg.style.color='var(--success,#16a34a)';msg.textContent='已生成新令牌';}).catch(fail);};
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
+})();'''
 
 
 def retire_legacy_service():
@@ -184,6 +225,80 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         print(fmt % args, file=sys.stderr, flush=True)
 
+    def _json(self, status, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Connection', 'close')
+        self.end_headers()
+        self.wfile.write(body)
+        self.close_connection = True
+
+    def _is_admin(self):
+        """Ask EasyPrinter itself whether this browser session is a logged-in admin."""
+        cookie = self.headers.get('Cookie', '')
+        if not cookie:
+            return False
+        connection = http.client.HTTPConnection('127.0.0.1', 6310, timeout=10)
+        try:
+            connection.request('GET', '/api/cloud/printers', headers={
+                'Cookie': cookie, 'Accept': 'application/json',
+                'Host': gateway_host(self.headers.get('Host', 'localhost'),
+                                     self.headers.get('Origin', ''))})
+            response = connection.getresponse()
+            response.read()
+            return response.status == 200
+        except (OSError, http.client.HTTPException):
+            return False
+        finally:
+            connection.close()
+
+    def miniapp_token(self):
+        if self.command not in ('GET', 'POST'):
+            self._json(405, {'success': False, 'message': '不支持的请求方法'})
+            return
+        if self.headers.get('X-Requested-With', '').lower() != 'xmlhttprequest':
+            self._json(400, {'success': False, 'message': '请求无效'})
+            return
+        if self.command == 'POST':
+            fetch_site = self.headers.get('Sec-Fetch-Site', '').lower()
+            if fetch_site and fetch_site not in ('same-origin', 'same-site'):
+                self._json(403, {'success': False, 'message': '跨站请求已被拒绝'})
+                return
+        if not self._is_admin():
+            self._json(401, {'success': False, 'message': '需要管理员登录'})
+            return
+        try:
+            api = _miniapp_api()
+            token = api.rotate_token() if self.command == 'POST' else api.load_token(create=True)
+        except Exception as exc:
+            self.log_error('Mini program token error: %s', exc)
+            self._json(500, {'success': False, 'message': '令牌读写失败'})
+            return
+        lan_ip = ''
+        try:
+            probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            probe.connect(('10.255.255.255', 1))
+            lan_ip = probe.getsockname()[0]
+            probe.close()
+        except OSError:
+            pass
+        self._json(200, {'success': True, 'token': token, 'port': MINIAPP_PORT, 'lan_ip': lan_ip})
+
+    def miniapp_script(self):
+        body = MINIAPP_TOKEN_JS.encode('utf-8')
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/javascript; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('Connection', 'close')
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(body)
+        self.close_connection = True
+
     def proxy(self):
         path = self.path
         if path == PREFIX or path.startswith(PREFIX + '/') or path.startswith(PREFIX + '?'):
@@ -192,6 +307,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             path = '/' + path
         if not path.startswith('/') or path.startswith('//'):
             self.send_error(400)
+            return
+        bare = path.split('?', 1)[0]
+        if bare == MINIAPP_TOKEN_PATH:
+            self.miniapp_token()
+            return
+        if bare == MINIAPP_TOKEN_SCRIPT and self.command in ('GET', 'HEAD'):
+            self.miniapp_script()
             return
         if self.headers.get('Transfer-Encoding'):
             self.send_error(411, 'Content-Length required')
@@ -230,6 +352,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 transformed = True
             else:
                 body = rewrite(response.read(), content_type) if transformed else None
+                if (body is not None and 'text/html' in content_type
+                        and path.split('?', 1)[0] == '/settings' and response.status == 200):
+                    tag = ('<script src="' + PREFIX + MINIAPP_TOKEN_SCRIPT + '"></script>').encode()
+                    lowered = body.lower()
+                    at = lowered.rfind(b'</body>')
+                    body = body[:at] + tag + body[at:] if at >= 0 else body + tag
             self.send_response(response.status)
             for k, v in response.getheaders():
                 if k.lower() in HOP or (transformed and k.lower() in {
