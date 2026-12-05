@@ -59,8 +59,44 @@ def _is_empty_formatting_paragraph(node):
                    for child in node.childNodes)
 
 
-def _trim_end_of_table(source, copy_path):
-    """Remove only formatting-only paragraphs after the final table."""
+def _keep_vocabulary_pages(doc, blocks):
+    tables = [index for index, node in enumerate(blocks)
+              if node.namespaceURI == WORD_NS and node.localName == 'tbl']
+    if len(tables) != 2:
+        return False
+
+    headings = []
+    for index, paragraph in enumerate(blocks):
+        if paragraph.namespaceURI != WORD_NS or paragraph.localName != 'p':
+            continue
+        text = ''.join(child.data for part in paragraph.getElementsByTagNameNS(WORD_NS, 't')
+                       for child in part.childNodes if child.nodeType == child.TEXT_NODE)
+        if text.strip():
+            headings.append((index, ''.join(text.split()), paragraph))
+    if len(headings) != 2:
+        return False
+    first, second = headings
+    if not (first[0] < tables[0] < second[0] < tables[1]
+            and first[1] == second[1] and first[1].endswith('天童美语单词语法总结')):
+        return False
+
+    paragraph = second[2]
+    prefix = f'{paragraph.prefix}:' if paragraph.prefix else ''
+    properties = next((node for node in paragraph.childNodes if node.nodeType == node.ELEMENT_NODE
+                       and node.namespaceURI == WORD_NS and node.localName == 'pPr'), None)
+    if properties is None:
+        properties = doc.createElementNS(WORD_NS, prefix + 'pPr')
+        paragraph.insertBefore(properties, paragraph.firstChild)
+    if properties.getElementsByTagNameNS(WORD_NS, 'pageBreakBefore'):
+        return False
+    before = next((node for node in properties.childNodes if node.nodeType == node.ELEMENT_NODE
+                   and node.localName not in {'pStyle', 'keepNext', 'keepLines'}), None)
+    properties.insertBefore(doc.createElementNS(WORD_NS, prefix + 'pageBreakBefore'), before)
+    return True
+
+
+def _prepare_docx(source, copy_path):
+    """Preserve the two-section vocabulary layout and trim empty table tails."""
     try:
         with ZipFile(source) as archive:
             members = archive.infolist()
@@ -80,12 +116,13 @@ def _trim_end_of_table(source, copy_path):
             tail = []
             while elements and _is_empty_formatting_paragraph(elements[-1]):
                 tail.append(elements.pop())
-            if not tail or not elements or (
-                elements[-1].namespaceURI, elements[-1].localName
-            ) != (WORD_NS, 'tbl'):
+            trim_tail = bool(tail and elements and elements[-1].namespaceURI == WORD_NS
+                             and elements[-1].localName == 'tbl')
+            if trim_tail:
+                for node in tail:
+                    body.removeChild(node)
+            if not _keep_vocabulary_pages(doc, elements) and not trim_tail:
                 return source
-            for node in tail:
-                body.removeChild(node)
             with ZipFile(copy_path, 'w') as result:
                 for entry in members:
                     data = doc.toxml(encoding='UTF-8') if entry.filename == MAIN_DOCUMENT else archive.read(entry)
@@ -119,7 +156,7 @@ class OnlyOfficeConverter:
             with tempfile.TemporaryDirectory(prefix='easyprinter-word-') as work:
                 source = input_path
                 if extension == '.docx':
-                    source = _trim_end_of_table(source, Path(work) / 'document.docx')
+                    source = _prepare_docx(source, Path(work) / 'document.docx')
                 token = _jwt({
                     'filetype': extension[1:],
                     'outputtype': 'pdf',
