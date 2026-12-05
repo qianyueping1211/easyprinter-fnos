@@ -5,22 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>本地打印 - EasyPrinter 易打印</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ APP_VERSION }}">
-<style>
-.src-backdrop{position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-.src-backdrop[hidden]{display:none}
-.src-card{width:min(460px,96vw);max-height:92vh;overflow:auto;background:var(--bg-card,#fff);color:inherit;border-radius:14px;padding:20px;box-shadow:0 12px 40px rgba(15,23,42,.25)}
-.src-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.src-head strong{font-size:18px}
-.src-close{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:inherit}
-.src-list{display:grid;gap:10px}
-.src-option{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid var(--border-color,#e5e7eb);border-radius:12px;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}
-.src-option:hover,.src-option:focus-visible{border-color:var(--primary-color,#2563eb);outline:none}
-.src-option-icon{flex:0 0 40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
-.src-option b{display:block;font-size:15px}.src-option small{display:block;margin-top:2px;opacity:.7;font-size:12px;line-height:1.5}
-.src-panel{text-align:center}.src-panel p{font-size:13px;line-height:1.7;margin:8px 0;text-align:left}
-.src-panel ol{font-size:13px;line-height:1.8;text-align:left;padding-left:20px;margin:8px 0}
-.src-qr{width:200px;max-width:70vw;padding:8px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;margin:6px auto;display:block}
-.src-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
-</style>
 </head>
 <body class="local-print-body">
 <header class="local-print-topbar">
@@ -112,36 +96,6 @@
   </form>
   {% endif %}
 </main>
-{% if printers %}
-<div class="src-backdrop" id="sourceDialog" hidden role="dialog" aria-modal="true" aria-labelledby="sourceDialogTitle">
-  <div class="src-card">
-    <div class="src-head"><strong id="sourceDialogTitle">选择文件来源</strong><button type="button" class="src-close" data-src-close aria-label="关闭">×</button></div>
-    <div class="src-list" id="sourceList">
-      <button type="button" class="src-option" data-src="local"><span class="src-option-icon" style="background:#2563eb">⇧</span><span><b>上传本地文件</b><small>从电脑或手机里选择文件</small></span></button>
-      <button type="button" class="src-option" data-src="wechat"><span class="src-option-icon" style="background:#07c160">💬</span><span><b>微信聊天文件</b><small>用 EasyPrinter 微信小程序，直接从微信聊天里选文件打印</small></span></button>
-      <button type="button" class="src-option" data-src="qq"><span class="src-option-icon" style="background:#12b7f5">🐧</span><span><b>QQ 聊天文件</b><small>先把文件保存到本机，再上传打印</small></span></button>
-    </div>
-    <div class="src-panel" id="wechatPanel" hidden>
-      <img class="src-qr" src="{{ url_for('static', filename='easyprinter-miniapp-qr.svg') }}" alt="EasyPrinter 微信小程序码">
-      <ol>
-        <li id="wechatScanTip">用微信扫一扫上面的小程序码，电脑版微信和手机微信都可以。</li>
-        <li>首次使用请在小程序中登录，并绑定这台飞牛 NAS。</li>
-        <li>在小程序中选择“从微信聊天选择文件”，选中聊天里的文件后提交，任务会发到这台 NAS 的打印机。</li>
-      </ol>
-      <div class="src-actions"><a class="btn btn-default" href="{{ url_for('cloud_print_page') }}">查看云打印与绑定状态</a><button type="button" class="btn btn-primary" data-src-back>返回</button></div>
-    </div>
-    <div class="src-panel" id="qqPanel" hidden>
-      <p>QQ 暂时还不能在这里直接选择聊天文件，请先把文件保存到本机：</p>
-      <ol>
-        <li><b>电脑 QQ：</b>在聊天中右键文件，选择“另存为”；或点“打开文件夹”找到文件。</li>
-        <li><b>手机 QQ：</b>打开文件，点右上角“…”，选择“保存到手机”或“用其他应用打开”。</li>
-        <li>保存后回到这里，点击“选择本地文件”。</li>
-      </ol>
-      <div class="src-actions"><button type="button" class="btn btn-default" data-src-back>返回</button><button type="button" class="btn btn-primary" data-src="local">选择本地文件</button></div>
-    </div>
-  </div>
-</div>
-{% endif %}
 <footer class="local-print-footer">© {{ current_year }} 赤橙网络 · EasyPrinter 易打印 · v{{ APP_VERSION }}</footer>
 
 {% if printers %}<script>
@@ -192,15 +146,7 @@ function generateServerPreview(file,ext){
 function escHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function clearFile(){if(previewRequest){try{previewRequest.abort()}catch(_){}}fileInput.value='';selectedFileObject=null;selectedExt='';selected.hidden=true;submitBtn.disabled=true;submitBtn.textContent='生成预览后确认打印';previewToken='';previewPageTemplate='';previewPageCount=0;previewCurrentPage=1;document.getElementById('previewToken').value='';document.getElementById('previewCard').hidden=true;document.getElementById('previewPager').hidden=true;document.getElementById('progressWrap').hidden=true;document.getElementById('previewImage').removeAttribute('src');}
 document.getElementById('previewPrev').onclick=()=>loadPreviewPage(previewCurrentPage-1);document.getElementById('previewNext').onclick=()=>loadPreviewPage(previewCurrentPage+1);
-const sourceDialog=document.getElementById('sourceDialog'),sourceList=document.getElementById('sourceList'),wechatPanel=document.getElementById('wechatPanel'),qqPanel=document.getElementById('qqPanel');
-function showSourcePanel(panel){sourceList.hidden=panel!==null;wechatPanel.hidden=panel!==wechatPanel;qqPanel.hidden=panel!==qqPanel;document.getElementById('sourceDialogTitle').textContent=panel===wechatPanel?'微信聊天文件':(panel===qqPanel?'QQ 聊天文件':'选择文件来源');}
-function openSourceDialog(){showSourcePanel(null);sourceDialog.hidden=false;const first=sourceList.querySelector('.src-option');if(first)first.focus();}
-function closeSourceDialog(){sourceDialog.hidden=true;}
-if(/MicroMessenger/i.test(navigator.userAgent)){document.getElementById('wechatScanTip').textContent='在微信里长按上面的小程序码，选择“识别小程序码”。';}
-else if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){document.getElementById('wechatScanTip').textContent='截图保存上面的小程序码，在微信“扫一扫”里点相册识别；也可以用另一台设备上的微信扫码。';}
-sourceDialog.addEventListener('click',e=>{if(e.target===sourceDialog||e.target.closest('[data-src-close]')){closeSourceDialog();return;}if(e.target.closest('[data-src-back]')){showSourcePanel(null);return;}const opt=e.target.closest('[data-src]');if(!opt)return;const src=opt.dataset.src;if(src==='local'){closeSourceDialog();fileInput.click();}else if(src==='wechat'){showSourcePanel(wechatPanel);}else if(src==='qq'){showSourcePanel(qqPanel);}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sourceDialog.hidden)closeSourceDialog();});
-document.getElementById('selectFileBtn').onclick=e=>{e.stopPropagation();openSourceDialog();};zone.onclick=()=>openSourceDialog();zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSourceDialog();}};fileInput.onchange=()=>setFile(fileInput.files[0]);document.getElementById('clearFileBtn').onclick=clearFile;
+document.getElementById('selectFileBtn').onclick=e=>{e.stopPropagation();fileInput.click();};zone.onclick=()=>fileInput.click();zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileInput.click();}};fileInput.onchange=()=>setFile(fileInput.files[0]);document.getElementById('clearFileBtn').onclick=clearFile;
 ['dragenter','dragover'].forEach(t=>zone.addEventListener(t,e=>{e.preventDefault();zone.classList.add('dragover')}));['dragleave','drop'].forEach(t=>zone.addEventListener(t,e=>{e.preventDefault();zone.classList.remove('dragover')}));zone.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
 document.getElementById('copiesMinus').onclick=()=>{const x=document.getElementById('copies');x.value=Math.max(1,Number(x.value||1)-1)};document.getElementById('copiesPlus').onclick=()=>{const x=document.getElementById('copies');x.value=Math.min(99,Number(x.value||1)+1)};
 document.getElementById('rangeMode').onchange=e=>{const x=document.getElementById('pageRange');x.style.display=e.target.value==='custom'?'block':'none';if(e.target.value!=='custom')x.value='';};
