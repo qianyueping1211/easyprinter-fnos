@@ -2,6 +2,10 @@ name: Build signed fnOS package
 on:
   push:
     tags: ['v*']
+    # Rebuild the current version without pushing a tag: bump REVISION on main.
+    # The release tag v<version>-repack.<REVISION> is then created by gh release.
+    branches: [main]
+    paths: [REVISION]
 
 permissions:
   contents: write
@@ -12,11 +16,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Resolve release tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            revision="$(tr -d '[:space:]' < REVISION)"
+            [[ "$revision" =~ ^[0-9]+$ ]]
+            version="$(sed -nE 's/^version[[:space:]]*=[[:space:]]*(.*)$/\1/p' package/manifest)"
+            tag="v$version-repack.$revision"
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+              echo "::error::标签 $tag 已存在，请把 REVISION 改成新的数字"; exit 1
+            fi
+          fi
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          echo "发布标签：$tag"
+
       - name: Validate release version and packaging tool
         shell: bash
         run: |
           set -euo pipefail
-          version="$(printf '%s' "$GITHUB_REF_NAME" | sed -E 's/^v//; s/-repack\.[0-9]+$//')"
+          version="$(printf '%s' "$RELEASE_TAG" | sed -E 's/^v//; s/-repack\.[0-9]+$//')"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$ ]]
           test "$version" = "$(sed -nE 's/^version[[:space:]]*=[[:space:]]*(.*)$/\1/p' package/manifest)"
           sha256sum -c tools/fnpack.sha256
@@ -54,14 +78,14 @@ jobs:
           mkdir dist
           cd dist
           ../tools/fnpack build -d ../package --key "$work/developer.key" --cert "$work/developer.crt"
-          version="$(printf '%s' "$GITHUB_REF_NAME" | sed -E 's/^v//; s/-repack\.[0-9]+$//')"
+          version="$(printf '%s' "$RELEASE_TAG" | sed -E 's/^v//; s/-repack\.[0-9]+$//')"
           mv easyprinter.fpk "Print-fnOS-$version.fpk"
 
       - name: Verify signed package and checksum
         shell: bash
         run: |
           set -euo pipefail
-          version="$(printf '%s' "$GITHUB_REF_NAME" | sed -E 's/^v//; s/-repack\.[0-9]+$//')"
+          version="$(printf '%s' "$RELEASE_TAG" | sed -E 's/^v//; s/-repack\.[0-9]+$//')"
           cd dist
           f="Print-fnOS-$version.fpk"
           python3 - "$f" "$version" <<'PY'
@@ -91,5 +115,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "$GITHUB_REF_NAME" dist/*.fpk dist/*.fpk.sha256 \
-            --verify-tag --latest --title "$GITHUB_REF_NAME" --generate-notes
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            target=(--verify-tag)
+          else
+            target=(--target "$GITHUB_SHA")
+          fi
+          gh release create "$RELEASE_TAG" dist/*.fpk dist/*.fpk.sha256 \
+            "${target[@]}" --latest --title "$RELEASE_TAG" --generate-notes
