@@ -49,6 +49,72 @@ HOP = {'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization',
 _fail_lock = threading.Lock()
 _failures = {}
 
+# Asynchronous previews: the upload returns at once with a task id, the slow
+# Office/image conversion runs here in the background, and the client polls.
+# This keeps every HTTP request short (Cloudflare and similar proxies cut
+# requests that wait longer than ~100 s for a response).
+ASYNC_DIR = STATE / 'miniapp-async'
+TASK_TTL = 3600
+MAX_PENDING = 8
+_tasks_lock = threading.Lock()
+_tasks = {}
+
+
+def _prune_tasks():
+    now = time.time()
+    with _tasks_lock:
+        for task_id in [k for k, v in _tasks.items() if now - v['updated'] > TASK_TTL]:
+            _tasks.pop(task_id, None)
+
+
+def _set_task(task_id, **fields):
+    with _tasks_lock:
+        task = _tasks.setdefault(task_id, {'created': time.time()})
+        task.update(fields)
+        task['updated'] = time.time()
+
+
+def _run_preview_task(task_id, body_path, headers):
+    conn = http.client.HTTPConnection(*UPSTREAM, timeout=1800)
+    try:
+        size = os.path.getsize(body_path)
+        conn.putrequest('POST', '/api/preview', skip_host=True, skip_accept_encoding=True)
+        conn.putheader('Host', '127.0.0.1:%d' % UPSTREAM[1])
+        for k, v in headers.items():
+            conn.putheader(k, v)
+        conn.putheader('Content-Length', str(size))
+        conn.putheader('Accept-Encoding', 'identity')
+        conn.putheader('X-Requested-With', 'XMLHttpRequest')
+        conn.putheader('Connection', 'close')
+        conn.endheaders()
+        with open(body_path, 'rb') as handle:
+            while True:
+                chunk = handle.read(65536)
+                if not chunk:
+                    break
+                conn.send(chunk)
+        resp = conn.getresponse()
+        raw = resp.read()
+        try:
+            data = json.loads(raw.decode('utf-8'))
+        except ValueError:
+            data = {}
+        if 200 <= resp.status < 300 and isinstance(data, dict) and data.get('success'):
+            _set_task(task_id, status='done', result=data)
+        else:
+            message = (data.get('message') or data.get('error')) if isinstance(data, dict) else None
+            _set_task(task_id, status='failed', http_status=resp.status,
+                      message=message or ('预览生成失败（HTTP %d）' % resp.status))
+    except (OSError, http.client.HTTPException) as exc:
+        print('async preview %s failed: %s' % (task_id, exc), file=sys.stderr, flush=True)
+        _set_task(task_id, status='failed', message='打印服务未就绪或预览超时')
+    finally:
+        conn.close()
+        try:
+            os.unlink(body_path)
+        except OSError:
+            pass
+
 
 def load_token(create=True):
     try:
@@ -137,6 +203,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.command == 'GET' and path == '/api/printers':
             self._printers()
             return
+        if self.command == 'POST' and path == '/api/preview/async':
+            self._preview_async()
+            return
+        match = re.match(r'^/api/preview/status/([0-9a-f]{32})$', path)
+        if self.command == 'GET' and match:
+            self._preview_status(match.group(1))
+            return
         if not any(self.command == m and r.match(path) for m, r in ROUTES):
             self._json(404, {'success': False, 'error': '接口不存在'})
             return
@@ -152,6 +225,76 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._json(413, {'success': False, 'error': '文件太大，最大支持 100MB'})
             return
         self._forward(path, length)
+
+    def _preview_async(self):
+        _prune_tasks()
+        if self.headers.get('Transfer-Encoding'):
+            self._json(411, {'success': False, 'error': '需要 Content-Length'})
+            return
+        ctype = self.headers.get('Content-Type', '')
+        if not ctype.lower().startswith('multipart/form-data'):
+            self._json(400, {'success': False, 'error': '请使用 multipart/form-data 上传，文件字段名为 file'})
+            return
+        try:
+            length = int(self.headers.get('Content-Length', '0') or 0)
+        except ValueError:
+            length = -1
+        if length <= 0:
+            self._json(400, {'success': False, 'error': '请选择文件'})
+            return
+        if length > MAX_BODY:
+            self._json(413, {'success': False, 'error': '文件太大，最大支持 100MB'})
+            return
+        with _tasks_lock:
+            pending = sum(1 for t in _tasks.values() if t.get('status') == 'pending')
+        if pending >= MAX_PENDING:
+            self._json(429, {'success': False, 'error': '正在处理的预览太多，请稍后再试'})
+            return
+        task_id = secrets.token_hex(16)
+        ASYNC_DIR.mkdir(parents=True, exist_ok=True)
+        body_path = ASYNC_DIR / (task_id + '.upload')
+        try:
+            remaining = length
+            with open(body_path, 'wb') as handle:
+                while remaining:
+                    chunk = self.rfile.read(min(65536, remaining))
+                    if not chunk:
+                        raise ConnectionError('Truncated request body')
+                    handle.write(chunk)
+                    remaining -= len(chunk)
+        except (OSError, ConnectionError) as exc:
+            self.log_error('async upload failed: %s', exc)
+            try:
+                os.unlink(body_path)
+            except OSError:
+                pass
+            self.close_connection = True
+            return
+        headers = {k: v for k, v in self.headers.items()
+                   if k.lower() in FORWARD_HEADERS and k.lower() != 'content-length'}
+        _set_task(task_id, status='pending')
+        threading.Thread(target=_run_preview_task, args=(task_id, str(body_path), headers),
+                         daemon=True).start()
+        self._json(202, {'success': True, 'task_id': task_id, 'status': 'pending',
+                         'status_url': '/api/preview/status/' + task_id})
+
+    def _preview_status(self, task_id):
+        with _tasks_lock:
+            task = dict(_tasks.get(task_id) or {})
+        if not task:
+            self._json(404, {'success': False, 'status': 'not_found', 'error': '任务不存在或已过期'})
+            return
+        status = task.get('status')
+        if status == 'done':
+            payload = dict(task.get('result') or {})
+            payload.update({'success': True, 'status': 'done', 'task_id': task_id})
+            self._json(200, payload)
+        elif status == 'failed':
+            self._json(200, {'success': False, 'status': 'failed', 'task_id': task_id,
+                             'error': task.get('message'), 'message': task.get('message')})
+        else:
+            self._json(200, {'success': True, 'status': 'pending', 'task_id': task_id,
+                             'elapsed_seconds': int(time.time() - task.get('created', time.time()))})
 
     def _printers(self):
         conn = http.client.HTTPConnection(*UPSTREAM, timeout=30)
