@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>本地打印 - EasyPrinter 易打印</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ APP_VERSION }}">
+<style>
+.ep-mf{display:flex;align-items:center;gap:8px;width:100%;margin-top:6px;padding:6px 10px;border:1px solid var(--border-color,#334155);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.ep-mf.active{border-color:var(--primary-color,#3b82f6);background:rgba(59,130,246,.12)}
+.ep-mf-st{width:18px;text-align:center}.ep-mf-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ep-mf-meta{opacity:.7;font-size:12px;white-space:nowrap}
+#fileMeta:has(.ep-mf){display:block;width:100%}
+</style>
 </head>
 <body class="local-print-body">
 <header class="local-print-topbar">
@@ -109,7 +115,34 @@ function setPreviewState(text,percent){const wrap=document.getElementById('progr
 let selectedFiles=[];
 function setFile(file){const list=Array.from(fileInput.files||[]);if(list.length>1&&list.includes(file)){setFiles(list);return;}setFiles(file?[file]:[]);}
 function setFiles(files){files=Array.from(files||[]).filter(Boolean);if(!files.length)return;const tooBig=files.filter(f=>f.size>100*1024*1024);if(tooBig.length){alert('以下文件超过 100 MB：'+tooBig.map(f=>f.name).join('、'));return;}const bad=files.filter(f=>!ACCEPT_EXTS.includes((f.name.split('.').pop()||'').toLowerCase()));if(bad.length){alert('不支持的文件格式：'+bad.map(f=>f.name).join('、'));return;}if(files.length===1){selectedFiles=[];setSingleFile(files[0]);return;}setMultiFiles(files);}
-function setMultiFiles(files){if(previewRequest){try{previewRequest.abort()}catch(_){}}selectedFiles=files;selectedFileObject=null;selectedExt='';previewToken='';document.getElementById('previewToken').value='';document.getElementById('previewCard').hidden=true;document.getElementById('progressWrap').hidden=true;document.getElementById('fileName').textContent='已选择 '+files.length+' 个文件';document.getElementById('fileMeta').innerHTML=files.map(f=>escHtml(f.name)+' ('+humanSize(f.size)+')').join('<br>');document.getElementById('selectedFileIcon').textContent='🗂';selected.hidden=false;document.getElementById('printResult').hidden=true;submitBtn.disabled=false;submitBtn.textContent='打印全部 '+files.length+' 个文件';}
+// Multi-file: every file gets its own server preview (same PDF that will print);
+// the list switches which preview is shown, and printing reuses each preview token.
+let multi=[],multiActive=-1,multiGen=0;
+function multiStatusIcon(e){return {pending:'⏳',working:'⏳',ready:'✓',error:'✗',printed:'🖨'}[e.status]||'';}
+function renderMulti(){const ready=multi.filter(e=>e.status==='ready').length,busy=multi.some(e=>e.status==='pending'||e.status==='working');
+  document.getElementById('fileName').textContent='已选择 '+multi.length+' 个文件 · 点文件名切换预览';
+  document.getElementById('fileMeta').innerHTML=multi.map((e,i)=>'<button type="button" class="ep-mf'+(i===multiActive?' active':'')+'" data-mf="'+i+'"><span class="ep-mf-st">'+multiStatusIcon(e)+'</span><span class="ep-mf-name">'+escHtml(e.file.name)+'</span><span class="ep-mf-meta">'+(e.status==='ready'?e.pages+' 页':e.status==='error'?escHtml(e.message||'预览失败'):e.status==='printed'?'已提交':'生成预览中…')+'</span></button>').join('');
+  if(busy){submitBtn.disabled=true;submitBtn.textContent='正在生成预览 '+multi.filter(e=>e.status==='ready'||e.status==='error'||e.status==='printed').length+' / '+multi.length+'…';}
+  else{submitBtn.disabled=!ready;submitBtn.textContent=ready?('确认打印 '+ready+' 个文件'+(ready<multi.filter(e=>e.status!=='printed').length?'（跳过预览失败的文件）':'')):'没有可打印的预览';}}
+function showMultiPreview(i){const e=multi[i];if(!e)return;multiActive=i;const card=document.getElementById('previewCard'),hint=document.getElementById('previewHint');
+  if(e.status==='ready'){previewPageTemplate=e.template;previewPageCount=e.pages;previewCurrentPage=1;previewOrientation=e.orientation||'portrait';updateOrientationLabel();card.hidden=false;loadPreviewPage(1);hint.textContent=e.file.name+' · '+e.pages+' 页';}
+  else{card.hidden=true;}
+  renderMulti();}
+function generateMultiPreviews(){const gen=++multiGen;
+  const step=()=>{if(gen!==multiGen)return;const i=multi.findIndex(e=>e.status==='pending');
+    if(i<0){const done=multi.filter(e=>e.status==='ready').length;setPreviewState('预览已生成 '+done+' / '+multi.length+' 个文件，请逐个确认后打印',100);if(multiActive<0||multi[multiActive].status!=='ready'){const r=multi.findIndex(e=>e.status==='ready');if(r>=0)showMultiPreview(r);}renderMulti();return;}
+    const e=multi[i];e.status='working';renderMulti();setPreviewState('正在生成预览：'+e.file.name+'（'+(i+1)+'/'+multi.length+'）',Math.round(i*100/multi.length));
+    const fd=new FormData();fd.append('file',e.file,e.file.name);fd.append('printer',printerSelect.value);fd.append('paper_size',document.getElementById('paperSize').value||'A4');fd.append('orientation',document.getElementById('orientationSelect').value||'auto');
+    const xhr=new XMLHttpRequest();previewRequest=xhr;xhr.open('POST','/api/preview');
+    xhr.onload=()=>{if(gen!==multiGen)return;let d={};try{d=JSON.parse(xhr.responseText)}catch(_){d={success:false,message:'预览服务返回异常'}};
+      if(xhr.status>=200&&xhr.status<300&&d.success){e.status='ready';e.token=d.preview_token;e.pages=Math.max(1,Number(d.page_count)||1);e.template=d.preview_page_template||(d.preview_page_url||'').replace('/page/1.png','/page/{page}.png');e.orientation=d.detected_orientation||'portrait';if(multiActive<0||multi[multiActive].status!=='ready')showMultiPreview(i);}
+      else{e.status='error';e.message=d.message||'预览生成失败';}
+      step();};
+    xhr.onerror=()=>{if(gen!==multiGen)return;e.status='error';e.message='连接预览服务失败';step();};
+    xhr.send(fd);};
+  step();}
+function setMultiFiles(files){if(previewRequest){try{previewRequest.abort()}catch(_){}}selectedFiles=files;multi=files.map(f=>({file:f,status:'pending'}));multiActive=-1;selectedFileObject=null;selectedExt='';previewToken='';document.getElementById('previewToken').value='';document.getElementById('previewCard').hidden=true;document.getElementById('selectedFileIcon').textContent='📄';selected.hidden=false;document.getElementById('printResult').hidden=true;renderMulti();generateMultiPreviews();}
+document.getElementById('fileMeta').addEventListener('click',ev=>{const b=ev.target.closest('[data-mf]');if(!b)return;ev.preventDefault();ev.stopPropagation();showMultiPreview(Number(b.dataset.mf));});
 function setSingleFile(file){if(!file)return;document.getElementById('selectedFileIcon').textContent='📄';const ext=(file.name.split('.').pop()||'').toLowerCase();selectedFileObject=file;selectedExt=ext;fileInput.files=(()=>{const dt=new DataTransfer();dt.items.add(file);return dt.files;})();document.getElementById('fileName').textContent=file.name;document.getElementById('fileMeta').textContent=humanSize(file.size)+' · '+ext.toUpperCase();selected.hidden=false;previewToken='';document.getElementById('previewToken').value='';submitBtn.disabled=true;submitBtn.textContent='正在生成预览…';generateServerPreview(file,ext);}
 function loadPreviewPage(page){
   if(!previewPageTemplate||!previewPageCount)return;
@@ -149,7 +182,7 @@ function generateServerPreview(file,ext){
   xhr.onerror=()=>{previewToken='';submitBtn.disabled=true;submitBtn.textContent='预览生成失败';setPreviewState('连接预览服务失败',0);};xhr.send(fd);
 }
 function escHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function clearFile(){selectedFiles=[];if(previewRequest){try{previewRequest.abort()}catch(_){}}fileInput.value='';selectedFileObject=null;selectedExt='';selected.hidden=true;submitBtn.disabled=true;submitBtn.textContent='生成预览后确认打印';previewToken='';previewPageTemplate='';previewPageCount=0;previewCurrentPage=1;document.getElementById('previewToken').value='';document.getElementById('previewCard').hidden=true;document.getElementById('previewPager').hidden=true;document.getElementById('progressWrap').hidden=true;document.getElementById('previewImage').removeAttribute('src');}
+function clearFile(){selectedFiles=[];multi=[];multiActive=-1;multiGen++;if(previewRequest){try{previewRequest.abort()}catch(_){}}fileInput.value='';selectedFileObject=null;selectedExt='';selected.hidden=true;submitBtn.disabled=true;submitBtn.textContent='生成预览后确认打印';previewToken='';previewPageTemplate='';previewPageCount=0;previewCurrentPage=1;document.getElementById('previewToken').value='';document.getElementById('previewCard').hidden=true;document.getElementById('previewPager').hidden=true;document.getElementById('progressWrap').hidden=true;document.getElementById('previewImage').removeAttribute('src');}
 document.getElementById('previewPrev').onclick=()=>loadPreviewPage(previewCurrentPage-1);document.getElementById('previewNext').onclick=()=>loadPreviewPage(previewCurrentPage+1);
 function openLocalPicker(){const mode=document.getElementById('epPrintModeValue');if(!mode||mode.value==='STANDARD')fileInput.multiple=true;fileInput.click();}
 document.getElementById('selectFileBtn').onclick=e=>{e.stopPropagation();openLocalPicker();};zone.onclick=e=>{if(e.target===fileInput)return;openLocalPicker();};zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openLocalPicker();}};fileInput.onchange=()=>setFiles(fileInput.files);document.getElementById('clearFileBtn').onclick=clearFile;
@@ -159,7 +192,7 @@ document.getElementById('rangeMode').onchange=e=>{const x=document.getElementByI
 function isImageExt(ext){return ['jpg','jpeg','png','gif','bmp','tif','tiff','webp'].includes(String(ext||'').toLowerCase());}
 function paperLabel(name){return {'4x6':'4×6 英寸','5x7':'5×7 英寸'}[name]||name;}
 function updateOrientationLabel(){const opt=orientationSelect.querySelector('option[value="auto"]');if(!opt)return;opt.textContent='自动（'+(previewOrientation==='landscape'?'横向':'纵向')+'）';}
-function scheduleImagePreviewRefresh(){if(!selectedFileObject||!isImageExt(selectedExt))return;clearTimeout(previewRefreshTimer);previewRefreshTimer=setTimeout(()=>generateServerPreview(selectedFileObject,selectedExt),220);}
+function scheduleImagePreviewRefresh(){if(selectedFiles.length){clearTimeout(previewRefreshTimer);previewRefreshTimer=setTimeout(()=>{let changed=false;multi.forEach(e=>{if(e.status!=='printed'&&isImageExt((e.file.name.split('.').pop()||'').toLowerCase())){e.status='pending';changed=true;}});if(changed){if(previewRequest){try{previewRequest.abort()}catch(_){}}generateMultiPreviews();}},220);return;}if(!selectedFileObject||!isImageExt(selectedExt))return;clearTimeout(previewRefreshTimer);previewRefreshTimer=setTimeout(()=>generateServerPreview(selectedFileObject,selectedExt),220);}
 function updateCaps(){
   const p=PRINTERS.find(x=>x.name===printerSelect.value)||{},c=p.capabilities||{},line=document.getElementById('capabilityLine');
   const colorLabel=c.color_known?(c.color?'彩色':'黑白'):'颜色能力未识别';
@@ -177,12 +210,13 @@ printerSelect.onchange=()=>{updateCaps();scheduleImagePreviewRefresh();};updateC
 paperSize.onchange=scheduleImagePreviewRefresh;
 orientationSelect.onchange=scheduleImagePreviewRefresh;
 scaleMode.onchange=updateLayoutMode;updateLayoutMode();updateOrientationLabel();
-function submitMultiFiles(form){const files=selectedFiles.slice(),result=document.getElementById('printResult'),done=[],failed=[];submitBtn.disabled=true;result.hidden=true;let i=0;
-  const next=()=>{if(i>=files.length){setPreviewState('已提交 '+done.length+' / '+files.length+' 个文件',100);result.hidden=false;result.className='print-result '+(failed.length?'error':'success');result.innerHTML='<strong>'+(failed.length?'部分文件提交失败':'✓ 全部 '+done.length+' 个文件已提交打印')+'</strong>'+done.map(d=>'<span>任务 #'+escHtml(d.job_id)+' · '+escHtml(d.name)+'</span>').join('')+failed.map(f=>'<span>✗ '+escHtml(f.name)+'：'+escHtml(f.message)+'</span>').join('')+(done[0]&&done[0].queue_url?'<a href="'+done[0].queue_url+'">查看打印任务 →</a>':'');if(failed.length){selectedFiles=files.filter(f=>failed.some(x=>x.file===f));submitBtn.disabled=false;submitBtn.textContent='重试失败的 '+selectedFiles.length+' 个文件';}else{clearFile();}return;}
-    const file=files[i++];submitBtn.textContent='正在提交 '+i+' / '+files.length+'…';setPreviewState('正在上传 '+file.name+'（'+i+'/'+files.length+'）',Math.round((i-1)*100/files.length));
-    const fd=new FormData(form);fd.delete('file');fd.set('preview_token','');fd.append('file',file,file.name);const xhr=new XMLHttpRequest();xhr.open('POST',form.action);xhr.setRequestHeader('X-Requested-With','XMLHttpRequest');
-    xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText)}catch(_){data={success:false,message:'服务器返回异常'}};if(xhr.status>=200&&xhr.status<300&&data.success){done.push({name:file.name,job_id:data.job_id,queue_url:data.queue_url});}else{failed.push({file,name:file.name,message:data.message||'提交失败'});}next();};
-    xhr.onerror=()=>{failed.push({file,name:file.name,message:'网络连接失败'});next();};xhr.send(fd);};
+function submitMultiFiles(form){const items=multi.filter(e=>e.status==='ready'),result=document.getElementById('printResult'),done=[],failed=[];if(!items.length)return;submitBtn.disabled=true;result.hidden=true;let i=0;
+  const next=()=>{if(i>=items.length){setPreviewState('已提交 '+done.length+' / '+items.length+' 个文件',100);const skipped=multi.filter(e=>e.status==='error');result.hidden=false;result.className='print-result '+(failed.length||skipped.length?'error':'success');result.innerHTML='<strong>'+(failed.length?'部分文件提交失败':'✓ 已提交 '+done.length+' 个文件（与预览相同的 PDF）')+'</strong>'+done.map(d=>'<span>任务 #'+escHtml(d.job_id)+' · '+escHtml(d.name)+'</span>').join('')+failed.concat(skipped.map(e=>({name:e.file.name,message:e.message||'预览失败，未打印'}))).map(f=>'<span>✗ '+escHtml(f.name)+'：'+escHtml(f.message)+'</span>').join('')+(done[0]&&done[0].queue_url?'<a href="'+done[0].queue_url+'">查看打印任务 →</a>':'');
+      if(multi.every(e=>e.status==='printed')){clearFile();}else{multi.forEach(e=>{if(e.status==='error')e.status='pending';});renderMulti();if(multi.some(e=>e.status==='pending'))generateMultiPreviews();}return;}
+    const e=items[i++];submitBtn.textContent='正在提交 '+i+' / '+items.length+'…';setPreviewState('正在提交 '+e.file.name+'（'+i+'/'+items.length+'）',Math.round((i-1)*100/items.length));
+    const fd=new FormData(form);fd.delete('file');fd.set('preview_token',e.token);const xhr=new XMLHttpRequest();xhr.open('POST',form.action);xhr.setRequestHeader('X-Requested-With','XMLHttpRequest');
+    xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText)}catch(_){data={success:false,message:'服务器返回异常'}};if(xhr.status>=200&&xhr.status<300&&data.success){e.status='printed';done.push({name:e.file.name,job_id:data.job_id,queue_url:data.queue_url});}else{e.status='error';e.message=data.message||'提交失败';failed.push({name:e.file.name,message:e.message});}next();};
+    xhr.onerror=()=>{e.status='error';e.message='网络连接失败';failed.push({name:e.file.name,message:e.message});next();};xhr.send(fd);};
   next();}
 document.getElementById('uploadForm').onsubmit=e=>{e.preventDefault();if(selectedFiles.length){submitMultiFiles(e.currentTarget);return;}if(!previewToken){alert('请等待打印预览生成完成');return;}submitBtn.disabled=true;submitBtn.textContent='正在提交打印…';const fd=new FormData(e.currentTarget);fd.delete('file');const xhr=new XMLHttpRequest(),result=document.getElementById('printResult');result.hidden=true;xhr.open('POST',e.currentTarget.action);xhr.setRequestHeader('X-Requested-With','XMLHttpRequest');xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText)}catch(_){data={success:false,message:'服务器返回异常'}};if(xhr.status>=200&&xhr.status<300&&data.success){setPreviewState('已提交打印队列',100);result.hidden=false;result.className='print-result success';result.innerHTML='<strong>✓ 已提交预览中的同一份 PDF</strong><span>任务 #'+data.job_id+' · '+(data.printer||'')+'</span><a href="'+data.queue_url+'">查看打印任务 →</a>';clearFile();}else{submitBtn.disabled=false;submitBtn.textContent='确认打印此预览';result.hidden=false;result.className='print-result error';result.innerHTML='<strong>提交失败</strong><span>'+escHtml(data.message||'请稍后重试')+'</span>';}};xhr.onerror=()=>{submitBtn.disabled=false;submitBtn.textContent='确认打印此预览';result.hidden=false;result.className='print-result error';result.textContent='网络连接失败，请重试';};xhr.send(fd);};
 </script>{% endif %}
