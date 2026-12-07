@@ -341,21 +341,33 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.close_connection = True
 
     def _is_admin(self):
-        """Ask EasyPrinter itself whether this browser session is a logged-in admin."""
+        """Ask EasyPrinter itself whether this browser session is a logged-in admin.
+
+        Uses the settings page: it is the page the token card lives on, needs an
+        admin session, stays reachable during the forced first password change,
+        and does not depend on cloud/CUPS state. Returns True, False, or None
+        when EasyPrinter could not answer.
+        """
         cookie = self.headers.get('Cookie', '')
         if not cookie:
             return False
-        connection = http.client.HTTPConnection('127.0.0.1', 6310, timeout=10)
+        connection = http.client.HTTPConnection('127.0.0.1', 6310, timeout=30)
         try:
-            connection.request('GET', '/api/cloud/printers', headers={
-                'Cookie': cookie, 'Accept': 'application/json',
+            connection.request('GET', '/settings', headers={
+                'Cookie': cookie, 'Accept': 'text/html',
                 'Host': gateway_host(self.headers.get('Host', 'localhost'),
                                      self.headers.get('Origin', ''))})
             response = connection.getresponse()
             response.read()
-            return response.status == 200
-        except (OSError, http.client.HTTPException):
-            return False
+            if response.status == 200:
+                return True
+            if response.status in (301, 302, 303, 307, 308, 401, 403):
+                return False
+            self.log_error('Admin check got HTTP %s', response.status)
+            return None
+        except (OSError, http.client.HTTPException) as exc:
+            self.log_error('Admin check failed: %s', exc)
+            return None
         finally:
             connection.close()
 
@@ -371,8 +383,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if fetch_site and fetch_site not in ('same-origin', 'same-site'):
                 self._json(403, {'success': False, 'message': '跨站请求已被拒绝'})
                 return
-        if not self._is_admin():
-            self._json(401, {'success': False, 'message': '需要管理员登录'})
+        admin = self._is_admin()
+        if admin is None:
+            self._json(503, {'success': False, 'message': '暂时无法校验登录状态，请稍后刷新重试'})
+            return
+        if not admin:
+            self._json(401, {'success': False, 'message': '登录已过期，请刷新页面重新登录'})
             return
         try:
             api = _miniapp_api()
