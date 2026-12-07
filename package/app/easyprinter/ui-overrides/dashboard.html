@@ -5,6 +5,9 @@
 {% block content %}
 {% set printer_count = printers|length if printers else 0 %}
 {% set multi_printer = printer_count > 1 %}
+{# Jobs store the CUPS queue name; show the printer's current display name. #}
+{% set printer_labels = {} %}
+{% for p in (printers or []) %}{% set _ = printer_labels.update({p.name: p.display_name or p.name}) %}{% endfor %}
 <style>
 .ep-dash{display:flex;flex-direction:column;gap:20px;max-width:1180px;margin:0 auto}
 .ep-dash-top{display:flex;flex-wrap:wrap;gap:20px;align-items:stretch}
@@ -124,7 +127,7 @@
                     {% for job in recent_jobs %}
                     <tr>
                         <td class="ep-dash-file" title="{{ job.file_name }}">{{ job.file_name }}</td>
-                        {% if multi_printer %}<td class="ep-dash-pcol" title="{{ job.printer_name }}">{{ job.printer_name }}</td>{% endif %}
+                        {% if multi_printer %}{% set plabel = printer_labels.get(job.printer_name, job.printer_name) %}<td class="ep-dash-pcol" title="{{ plabel }}">{{ plabel }}</td>{% endif %}
                         <td style="white-space:nowrap;">
                             {% if job.status == 'completed' %}<span class="ep-dash-state ok" title="已发送至打印机">已发送</span>
                             {% elif job.status == 'processing' %}<span class="ep-dash-state busy">打印中</span>
