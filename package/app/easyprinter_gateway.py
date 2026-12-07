@@ -67,6 +67,110 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();'''
 
 
+# Sidebar clicks load the page into an iframe that replaces the right-hand
+# column, so the sidebar itself never reloads. Each page still loads whole
+# inside the frame, which keeps every page script and the injected fnOS fixes
+# working as they do today. A page without the sidebar (login) leaves the shell.
+SHELL_NAV_SCRIPT = '/static/js/ep-shell-nav.js'
+SHELL_NAV_JS = r'''(function(){
+'use strict';
+var FRAME_ID='epShellFrame';
+function addStyle(css){var s=document.createElement('style');s.textContent=css;(document.head||document.documentElement).appendChild(s);}
+var host=null;
+try{if(window.frameElement&&window.frameElement.id===FRAME_ID)host=window.parent;}catch(e){}
+if(host){
+  // Inside the frame: show only the right-hand column.
+  document.documentElement.classList.add('ep-in-shell');
+  addStyle('.ep-in-shell .sidebar{display:none!important}.ep-in-shell .main-content{margin-left:0!important}.ep-in-shell .vc-join-overlay{display:none!important}');
+  document.addEventListener('click',function(e){
+    var api=host.__epShellNav;if(!api)return;
+    var t=e.target&&e.target.closest?e.target.closest('.menu-toggle'):null;
+    if(t){e.preventDefault();e.stopPropagation();api.toggleSidebar();return;}
+    api.closeSidebar();
+  },true);
+  return;
+}
+var sidebar=document.getElementById('sidebar');
+var main=document.querySelector('.layout > .main-content');
+if(!sidebar||!main||!window.history||!history.pushState)return;
+var frame=null;
+function norm(p){return p.replace(/\/+$/,'')||'/';}
+function eligible(a,e){
+  if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return false;
+  if(a.target&&a.target!=='_self')return false;
+  if(a.hasAttribute('download'))return false;
+  var raw=a.getAttribute('href')||'';if(!raw||raw.charAt(0)==='#')return false;
+  var u;try{u=new URL(a.href,location.href);}catch(x){return false;}
+  if(u.origin!==location.origin)return false;
+  if(/\/logout$/.test(norm(u.pathname)))return false;
+  return true;
+}
+function setActive(url){
+  var p;try{p=norm(new URL(url,location.href).pathname);}catch(x){return;}
+  sidebar.querySelectorAll('a.nav-item').forEach(function(a){
+    var q;try{q=norm(new URL(a.href,location.href).pathname);}catch(x){q='';}
+    a.classList.toggle('active',!!q&&q===p&&a.getAttribute('href').charAt(0)!=='#');
+  });
+}
+function closeSidebar(){
+  sidebar.classList.remove('open');
+  var t=document.querySelector('.menu-toggle');if(t)t.setAttribute('aria-expanded','false');
+}
+function toggleSidebar(){
+  var open=sidebar.classList.toggle('open');
+  var t=document.querySelector('.menu-toggle');if(t)t.setAttribute('aria-expanded',open?'true':'false');
+}
+window.__epShellNav={closeSidebar:closeSidebar,toggleSidebar:toggleSidebar};
+function onFrameLoad(){
+  var w,href,d;
+  try{w=frame.contentWindow;href=w.location.href;d=w.document;}catch(x){return;}
+  if(!href||href==='about:blank')return;
+  if(!d.getElementById('sidebar')){location.replace(href);return;}
+  if(d.title)document.title=d.title;
+  // Links, form posts and redirects inside the frame: keep the address bar in step.
+  if(href!==location.href)history.replaceState({epShell:href},'',href);
+  setActive(href);
+  frame.classList.remove('ep-loading');
+}
+function ensureFrame(){
+  if(frame)return frame;
+  addStyle('.ep-shell-on{overflow:hidden}.main-content.ep-shell-active>:not(#'+FRAME_ID+'){display:none!important}'+
+    '#'+FRAME_ID+'{display:block;width:100%;height:100vh;height:100dvh;border:0;background:var(--bg,transparent);transition:opacity .12s}'+
+    '#'+FRAME_ID+'.ep-loading{opacity:.55}');
+  frame=document.createElement('iframe');
+  frame.id=FRAME_ID;frame.name=FRAME_ID;frame.title='EasyPrinter';
+  frame.addEventListener('load',onFrameLoad);
+  main.appendChild(frame);
+  main.classList.add('ep-shell-active');
+  document.documentElement.classList.add('ep-shell-on');
+  document.body.classList.add('ep-shell-on');
+  window.scrollTo(0,0);
+  return frame;
+}
+function go(url,push){
+  ensureFrame();
+  frame.classList.add('ep-loading');
+  try{frame.contentWindow.location.replace(url);}catch(x){frame.src=url;}
+  if(push)history.pushState({epShell:url},'',url);
+  setActive(url);
+  closeSidebar();
+}
+sidebar.addEventListener('click',function(e){
+  var a=e.target&&e.target.closest?e.target.closest('a'):null;
+  if(!eligible(a,e))return;
+  e.preventDefault();
+  var url=new URL(a.href,location.href).href;
+  if(frame&&url===location.href){go(url,false);return;}
+  go(url,true);
+});
+window.addEventListener('popstate',function(e){
+  var url=(e.state&&e.state.epShell)||location.href;
+  if(!frame&&url===location.href)return;
+  go(url,false);
+});
+})();'''
+
+
 def retire_legacy_service():
     if LEGACY_UNIT.exists():
         subprocess.run(['systemctl', 'disable', '--now', LEGACY_UNIT.name], check=True)
@@ -303,8 +407,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             pass
         self._json(200, {'success': True, 'token': token, 'port': MINIAPP_PORT, 'lan_ip': lan_ip})
 
-    def miniapp_script(self):
-        body = MINIAPP_TOKEN_JS.encode('utf-8')
+    def static_script(self, source):
+        body = source.encode('utf-8')
         self.send_response(200)
         self.send_header('Content-Type', 'application/javascript; charset=utf-8')
         self.send_header('Content-Length', str(len(body)))
@@ -329,7 +433,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.miniapp_token()
             return
         if bare == MINIAPP_TOKEN_SCRIPT and self.command in ('GET', 'HEAD'):
-            self.miniapp_script()
+            self.static_script(MINIAPP_TOKEN_JS)
+            return
+        if bare == SHELL_NAV_SCRIPT and self.command in ('GET', 'HEAD'):
+            self.static_script(SHELL_NAV_JS)
             return
         if self.headers.get('Transfer-Encoding'):
             self.send_error(411, 'Content-Length required')
@@ -373,6 +480,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     tag = ('<script src="' + PREFIX + MINIAPP_TOKEN_SCRIPT + '"></script>').encode()
                     lowered = body.lower()
                     at = lowered.rfind(b'</body>')
+                    body = body[:at] + tag + body[at:] if at >= 0 else body + tag
+                if (body is not None and 'text/html' in content_type
+                        and response.status == 200 and b'id="sidebar"' in body):
+                    tag = ('<script src="' + PREFIX + SHELL_NAV_SCRIPT + '"></script>').encode()
+                    at = body.lower().rfind(b'</body>')
                     body = body[:at] + tag + body[at:] if at >= 0 else body + tag
             self.send_response(response.status)
             for k, v in response.getheaders():
