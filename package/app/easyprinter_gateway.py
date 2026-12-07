@@ -299,6 +299,17 @@ document.addEventListener('DOMContentLoaded',()=>{attrs(document);new MutationOb
 })();</script>'''
 
 
+# Runs in <head>: a page loading inside the shell frame hides its own sidebar
+# before the first paint, so the nested sidebar never flashes.
+SHELL_FRAME_HEAD = (
+    '<script>(function(){try{var f=window.frameElement;'
+    'if(f&&f.id==="epShellFrame")document.documentElement.classList.add("ep-in-shell");'
+    '}catch(e){}})();</script>'
+    '<style>.ep-in-shell .sidebar{display:none!important}'
+    '.ep-in-shell .main-content{margin-left:0!important}'
+    '.ep-in-shell .vc-join-overlay{display:none!important}</style>')
+
+
 def rewrite(data, content_type):
     if not any(x in content_type for x in ('text/html', 'javascript', 'text/css')):
         return data
@@ -316,10 +327,10 @@ def rewrite(data, content_type):
                   lambda m: m[1] + m[2] + prefixed(m[3]) + m[4], text)
     if 'text/html' in content_type:
         if re.search(r'<head\b[^>]*>', text, re.I):
-            text = re.sub(r'(<head\b[^>]*>)', lambda m: m[0] + BOOTSTRAP,
+            text = re.sub(r'(<head\b[^>]*>)', lambda m: m[0] + BOOTSTRAP + SHELL_FRAME_HEAD,
                           text, count=1, flags=re.I)
         else:
-            text = BOOTSTRAP + text
+            text = BOOTSTRAP + SHELL_FRAME_HEAD + text
     return text.encode('utf-8')
 
 
