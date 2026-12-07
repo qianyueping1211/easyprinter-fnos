@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}控制台 - EasyPrinter 易打印{% endblock %}
+{% block page_title %}控制台{% endblock %}
+
+{% block content %}
+{% set printer_count = printers|length if printers else 0 %}
+{% set multi_printer = printer_count > 1 %}
+<style>
+.ep-dash{display:flex;flex-direction:column;gap:20px;max-width:1180px;margin:0 auto}
+.ep-dash-top{display:flex;flex-wrap:wrap;gap:20px;align-items:stretch}
+.ep-dash-printers{flex:2 1 480px;min-width:0;display:flex;flex-direction:column;padding:0 !important;overflow:hidden}
+.ep-dash-head{display:flex;align-items:center;gap:12px;padding:14px 20px}
+.ep-dash-head h2{margin:0 auto 0 0;font-size:15px;font-weight:700;color:var(--text-primary,var(--text,#1f1f1f))}
+.ep-dash-head a{font-size:13px;text-decoration:none;color:var(--primary,#1677ff)}
+.ep-dash-printer{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 20px;border-top:1px solid var(--border,#e8e8e8)}
+.ep-dash-picon{flex:none;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--primary,#1677ff) 14%,transparent);color:var(--primary,#1677ff)}
+.ep-dash-pmain{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ep-dash-pname{display:flex;align-items:center;gap:8px;min-width:0}
+.ep-dash-pname strong{font-size:16px;font-weight:700;color:var(--text-primary,var(--text,#1f1f1f));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep-dash-tag{flex:none;font-size:11px;font-weight:500;padding:1px 7px;border-radius:5px;background:color-mix(in srgb,var(--primary,#1677ff) 14%,transparent);color:var(--primary,#1677ff)}
+.ep-dash-sub{font-size:13px;color:var(--text-secondary,#8c8c8c)}
+.ep-dash-state{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;white-space:nowrap}
+.ep-dash-state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.ep-dash-state.ok{color:var(--success,#16a34a)}
+.ep-dash-state.busy{color:var(--warning,#d97706)}
+.ep-dash-state.err{color:var(--error,#dc2626)}
+.ep-dash-state.muted{color:var(--text-secondary,#8c8c8c)}
+.ep-dash-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:auto;border-top:1px solid var(--border,#e8e8e8)}
+.ep-dash-stat{padding:12px 20px;display:flex;flex-direction:column;gap:2px}
+.ep-dash-stat+.ep-dash-stat{border-left:1px solid var(--border,#e8e8e8)}
+.ep-dash-stat span{font-size:12px;color:var(--text-secondary,#8c8c8c)}
+.ep-dash-stat strong{font-size:22px;font-weight:700;color:var(--text-primary,var(--text,#1f1f1f))}
+.ep-dash-upload{flex:1 1 260px;min-height:180px;border-radius:12px;border:1.5px dashed var(--primary,#1677ff);background:color-mix(in srgb,var(--primary,#1677ff) 8%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;text-decoration:none;color:var(--text-primary,var(--text,#1f1f1f))}
+.ep-dash-upload:hover{background:color-mix(in srgb,var(--primary,#1677ff) 14%,transparent)}
+.ep-dash-upload-icon{width:52px;height:52px;border-radius:14px;background:var(--primary,#1677ff);color:#fff;display:flex;align-items:center;justify-content:center}
+.ep-dash-upload strong{font-size:17px}
+.ep-dash-upload span{font-size:13px;color:var(--text-secondary,#8c8c8c);line-height:1.6}
+.ep-dash-jobs{padding:0 !important;overflow:hidden}
+.ep-dash-table{overflow-x:auto}
+.ep-dash-table table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+.ep-dash-table th{padding:10px 12px;text-align:left;font-size:12px;font-weight:500;color:var(--text-secondary,#8c8c8c);background:var(--bg-tertiary,#f8fafc);border:0}
+.ep-dash-table td{padding:11px 12px;border:0;border-top:1px solid var(--border,#e8e8e8);color:var(--text-primary,var(--text,#1f1f1f))}
+.ep-dash-table th:first-child,.ep-dash-table td:first-child{padding-left:20px}
+.ep-dash-table th:last-child,.ep-dash-table td:last-child{padding-right:20px}
+.ep-dash-file{max-width:0;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep-dash-pcol{max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-secondary,#8c8c8c) !important}
+.ep-dash-time{white-space:nowrap;color:var(--text-secondary,#8c8c8c) !important;font-variant-numeric:tabular-nums;font-size:13px}
+.ep-dash-reason{margin-top:6px;color:var(--error,#dc2626);font-size:12px;line-height:1.5;white-space:normal;max-width:280px}
+.ep-dash details summary{cursor:pointer;list-style:none}
+.ep-dash-empty{padding:28px 20px;text-align:center;color:var(--text-secondary,#8c8c8c)}
+</style>
+
+<div class="ep-dash">
+    <div class="ep-dash-top">
+        <section class="card ep-dash-printers" aria-label="打印机状态">
+            <div class="ep-dash-head">
+                <h2>打印机</h2>
+                <a href="{{ url_for('printers_page') }}">管理打印机</a>
+            </div>
+            {% if printers %}
+                {% for p in printers %}
+                <div class="ep-dash-printer">
+                    <div class="ep-dash-picon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+                    </div>
+                    <div class="ep-dash-pmain">
+                        <div class="ep-dash-pname">
+                            <strong title="{{ p.display_name or p.name }}">{{ p.display_name or p.name }}</strong>
+                            {% if p.is_default %}<span class="ep-dash-tag">默认</span>{% endif %}
+                        </div>
+                        <div class="ep-dash-sub">{{ p.location or '本地打印机' }}</div>
+                    </div>
+                    {% if p.state == 'idle' %}
+                    <span class="ep-dash-state ok">空闲</span>
+                    {% elif p.state == 'printing' %}
+                    <span class="ep-dash-state busy">打印中</span>
+                    {% else %}
+                    <details style="text-align:right;">
+                        <summary><span class="ep-dash-state err">异常 · 查看详情</span></summary>
+                        <div class="ep-dash-reason" style="margin-left:auto;">打印机当前不可用或已停止，请进入“打印机”页面查看连接和设备状态。</div>
+                    </details>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="ep-dash-empty">
+                    <p>暂无打印机，请先添加打印机</p>
+                    <a href="{{ url_for('printers_page') }}" class="btn btn-primary" style="margin-top: 12px;">添加打印机</a>
+                </div>
+            {% endif %}
+            <div class="ep-dash-stats">
+                <div class="ep-dash-stat"><span>今日任务</span><strong>{{ stats.today_jobs|default(0) }}</strong></div>
+                <div class="ep-dash-stat"><span>待处理</span><strong>{{ (stats.pending|default(0)) + (stats.processing|default(0)) }}</strong></div>
+                <div class="ep-dash-stat"><span>历史任务</span><strong>{{ stats.total_jobs|default(0) }}</strong></div>
+            </div>
+        </section>
+
+        <a href="{{ url_for('upload_page') }}" target="_blank" class="ep-dash-upload">
+            <span class="ep-dash-upload-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            </span>
+            <strong>本地打印</strong>
+            <span>上传文件并立即打印<br>PDF / Word / 图片</span>
+        </a>
+    </div>
+
+    <section class="card ep-dash-jobs" aria-label="最近打印任务">
+        <div class="ep-dash-head">
+            <h2>最近打印任务</h2>
+            <a href="{{ url_for('queue_page') }}">查看全部</a>
+        </div>
+        {% if recent_jobs %}
+        <div class="ep-dash-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>文件</th>
+                        {% if multi_printer %}<th style="width:200px;">打印机</th>{% endif %}
+                        <th style="width:120px;">状态</th>
+                        <th style="width:160px;">时间</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for job in recent_jobs %}
+                    <tr>
+                        <td class="ep-dash-file" title="{{ job.file_name }}">{{ job.file_name }}</td>
+                        {% if multi_printer %}<td class="ep-dash-pcol" title="{{ job.printer_name }}">{{ job.printer_name }}</td>{% endif %}
+                        <td style="white-space:nowrap;">
+                            {% if job.status == 'completed' %}<span class="ep-dash-state ok" title="已发送至打印机">已发送</span>
+                            {% elif job.status == 'processing' %}<span class="ep-dash-state busy">打印中</span>
+                            {% elif job.status == 'pending' %}<span class="ep-dash-state muted">等待中</span>
+                            {% elif job.status == 'failed' %}<details><summary><span class="ep-dash-state err">失败 · 查看原因</span></summary><div class="ep-dash-reason">{{ job.error_display or '打印任务执行失败，请检查打印机状态和文件后重试。' }}</div></details>
+                            {% elif job.status == 'cancelled' %}<span class="ep-dash-state muted">已取消</span>
+                            {% else %}<span class="ep-dash-state muted">{{ job.status }}</span>{% endif %}
+                        </td>
+                        <td class="ep-dash-time">{{ job.submitted_at|datetimeformat }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="ep-dash-empty">暂无打印记录</div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
