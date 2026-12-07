@@ -1453,3 +1453,8 @@ body.local-print-body .capability-line {
         grid-template-columns: minmax(0, 1fr) !important;
     }
 }
+
+/* Sidebar entries removed from the local admin UI: 智能耗材, 问题反馈, 在线客服. */
+.sidebar-nav a.nav-item[href$="/supplies"],
+#fnosFeedbackNav,
+#fnosSupportNav { display: none !important; }
