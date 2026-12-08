@@ -1458,3 +1458,123 @@ body.local-print-body .capability-line {
 .sidebar-nav a.nav-item[href$="/supplies"],
 #fnosFeedbackNav,
 #fnosSupportNav { display: none !important; }
+
+/* fnOS package: print jobs page (/queue). The filter form is moved into the
+ * jobs card by fnos_production_polish.js; rows stay on one line. */
+.ep-jobs-page form.ep-jobs-filter {
+    margin: 0 0 14px;
+    padding: 0 0 14px;
+    border: 0;
+    border-bottom: 1px solid var(--border, var(--border-color, #e8e8e8));
+    background: none;
+    box-shadow: none;
+}
+.ep-jobs-page .ep-jobs-filter .fnos-history-fields {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    grid-template-columns: none !important;
+}
+.ep-jobs-page .ep-jobs-filter .fnos-history-fields > * {
+    width: auto !important;
+    min-width: 0;
+    margin: 0 !important;
+}
+.ep-jobs-page .ep-jobs-filter input,
+.ep-jobs-page .ep-jobs-filter select {
+    height: 34px;
+    min-height: 0;
+    padding: 4px 10px;
+    font-size: 13px;
+    flex: 0 0 auto;
+}
+.ep-jobs-page .ep-jobs-filter input[name="q"] { flex: 1 1 200px; max-width: 320px; }
+.ep-jobs-page .ep-jobs-filter select { width: 118px !important; }
+.ep-jobs-page .ep-jobs-filter input[name="printer"] { width: 130px !important; }
+.ep-jobs-page .ep-jobs-filter input[type="date"] { width: 140px !important; }
+.ep-jobs-page .ep-jobs-filter .ep-date-sep { font-size: 13px; color: var(--text-secondary, #8c8c8c); }
+.ep-jobs-page .ep-jobs-filter .btn {
+    height: 34px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+.ep-jobs-page .ep-jobs-filter .ep-hidden,
+.ep-jobs-page .ep-hint-hidden { display: none !important; }
+
+@media (min-width: 769px) {
+    .ep-jobs-page table.ep-task-table { width: 100%; font-size: 13px; }
+    .ep-jobs-page table.ep-task-table th,
+    .ep-jobs-page table.ep-task-table td {
+        white-space: nowrap;
+        vertical-align: middle;
+        padding: 10px 12px;
+    }
+    .ep-jobs-page table.ep-task-table th { font-size: 12px; font-weight: 500; color: var(--text-secondary, #8c8c8c); }
+    .ep-jobs-page table.ep-task-table td.ep-col-file {
+        max-width: 0;
+        width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .ep-jobs-page table.ep-task-table td.ep-col-printer {
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--text-secondary, #8c8c8c);
+    }
+    .ep-jobs-page table.ep-hide-printer .ep-col-printer { display: none; }
+    .ep-jobs-page table.ep-task-table td.ep-col-id,
+    .ep-jobs-page table.ep-task-table td.ep-col-size,
+    .ep-jobs-page table.ep-task-table td.ep-col-time {
+        color: var(--text-secondary, #8c8c8c);
+        font-variant-numeric: tabular-nums;
+    }
+    .ep-jobs-page table.ep-task-table .ep-col-copies { text-align: center; }
+    .ep-jobs-page table.ep-task-table .ep-col-ops { text-align: right; }
+    .ep-jobs-page table.ep-task-table .actions-bar {
+        display: inline-flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        justify-content: flex-end;
+    }
+    .ep-jobs-page table.ep-task-table .actions-bar form { margin: 0; }
+    .ep-jobs-page table.ep-task-table .actions-bar .btn { padding: 3px 10px; font-size: 12px; line-height: 1.5; }
+    /* Failure reasons and duplex stage details may wrap when opened. */
+    .ep-jobs-page table.ep-task-table details > :not(summary) {
+        white-space: normal;
+        max-width: 320px;
+    }
+}
+
+/* Smaller badges. Status reads as a coloured dot plus text, like the dashboard. */
+.ep-jobs-page table.ep-task-table .ep-col-source .pill {
+    font-size: 11px;
+    padding: 1px 8px;
+    line-height: 18px;
+    white-space: nowrap;
+}
+.ep-jobs-page table.ep-task-table .ep-col-status .pill {
+    background: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+.ep-jobs-page table.ep-task-table .ep-col-status .pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+}
+.ep-jobs-page table.ep-task-table .ep-col-status .pill-default { color: var(--text-secondary, #8c8c8c); }
