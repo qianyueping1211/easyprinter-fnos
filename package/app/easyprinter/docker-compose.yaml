@@ -39,6 +39,7 @@ services:
       - ./ui-overrides/style.css:/app/static/css/style.css:ro
       - ./ui-overrides/upload.html:/app/templates/upload.html:ro
       - ./ui-overrides/dashboard.html:/app/templates/dashboard.html:ro
+      - ./ui-overrides/fnos_production_polish.js:/app/static/js/fnos_production_polish.js:ro
       - ./onlyoffice/doc_converter.py:/app/doc_converter.py:ro
       - ./onlyoffice/converter.py:/app/easyprinter_onlyoffice.py:ro
       - /var/apps/easyprinter/shares/easyprinter/data:/data
