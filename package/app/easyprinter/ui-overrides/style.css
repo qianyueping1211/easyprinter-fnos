@@ -1578,3 +1578,12 @@ body.local-print-body .capability-line {
     flex: none;
 }
 .ep-jobs-page table.ep-task-table .ep-col-status .pill-default { color: var(--text-secondary, #8c8c8c); }
+
+/* Jobs page: stay hidden until fnos_production_polish.js has rearranged it
+ * (adds .ep-jobs-ready), so the old layout does not flash first. The
+ * animation reveals it anyway after 1.5 s in case the script never runs. */
+@keyframes ep-jobs-reveal { to { visibility: visible; } }
+html:not(.ep-jobs-ready) body:has(table.ep-task-table) .content-area {
+    visibility: hidden;
+    animation: ep-jobs-reveal 0s linear 1.5s forwards;
+}
