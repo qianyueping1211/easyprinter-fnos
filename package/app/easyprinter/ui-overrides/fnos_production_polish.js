@@ -380,16 +380,23 @@
       layoutTable(jobsTable);
       layoutFilter(jobsTable);
     }
-    if (!tables.length && !jobsTable) return;
-    loadPrinters().then(function (printers) {
+    if (!tables.length && !jobsTable) return Promise.resolve();
+    return loadPrinters().then(function (printers) {
       if (!printers) return;
       tables.forEach(function (t) { applyPrinterNames(t, printers); });
       if (jobsTable) hidePrinterFilter(printers);
     });
   }
 
+  // style.css keeps the jobs page hidden until this runs, so the old layout
+  // and the old printer names never show. It reveals itself after 1.5 s even
+  // if this script fails.
+  function reveal() { document.documentElement.classList.add('ep-jobs-ready'); }
+
   function start() {
-    run();
+    var done = run();
+    // Never wait long on the printer lookup.
+    Promise.race([done, new Promise(function (r) { setTimeout(r, 800); })]).then(reveal, reveal);
     // The filter form is added by another page script; catch it if it comes later.
     setTimeout(run, 300);
     window.addEventListener('load', run);
