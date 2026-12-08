@@ -1,7 +1,7 @@
 name: easyprinter
 services:
   easyprinter:
-    image: crpi-w8490stl5bb8lx5u.cn-beijing.personal.cr.aliyuncs.com/easyprinter/easyprinter:1.8.8@sha256:45ca23bd845d271303548bf4a77dd407eabea5487e3591eac7835d88be87d6d6
+    image: crpi-w8490stl5bb8lx5u.cn-beijing.personal.cr.aliyuncs.com/easyprinter/easyprinter:1.8.10@sha256:df05794be0f17546581777581238e9faa8e1f524ab018ab5393d9d62581c8dca
     container_name: easyprinter-fnos
     restart: unless-stopped
     network_mode: host
